@@ -78,14 +78,19 @@ Trade-offs to state up front:
 
 ### Keep it running
 
-The hub has to be up whenever T3 reads limits. A Startup-folder shortcut with a hidden window does
-it without admin rights (not yet exercised across a reboot):
+The hub has to be up whenever T3 reads limits; after a reboot without it, T3 shows
+`The hub request failed (ECONNREFUSED)`. A Startup-folder shortcut starts it at logon without
+admin rights. Launch it through `conhost.exe --headless` (Windows 11): `pwsh.exe` is a console
+program, so `-WindowStyle Hidden` alone still flashes a console window at logon, while a headless
+console host never creates one.
 
 ```powershell
+$s = '<skill>\scripts\copilot-usage-hub.ps1'
 $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Startup')) 'Copilot usage hub.lnk'))
-$lnk.TargetPath = Join-Path $PSHOME 'pwsh.exe'
-$lnk.Arguments = "-NoProfile -WindowStyle Hidden -File `"<skill>\scripts\copilot-usage-hub.ps1`" -GhConfigDir `"$HOME\.gh-work`""
-$lnk.WindowStyle = 7; $lnk.Save()
+$lnk.TargetPath = "$env:WINDIR\System32\conhost.exe"
+$lnk.Arguments = "--headless `"$(Join-Path $PSHOME 'pwsh.exe')`" -NoProfile -File `"$s`" -GhConfigDir `"$HOME\.gh-work`""
+$lnk.WorkingDirectory = Split-Path $s; $lnk.Save()
+Start-Process $lnk.FullName   # start it now too
 ```
 
 Stop it by finding the `pwsh.exe` whose command line contains `copilot-usage-hub.ps1`
