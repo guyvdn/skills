@@ -291,7 +291,13 @@ Antivirus → Real-time Protection (24H2+ templates only).
   only filter allow-list tuning.
 - Performance mode does nothing for high `MsMpEng.exe` CPU. Use the Defender
   [Performance Analyzer](https://learn.microsoft.com/defender-endpoint/tune-performance-defender-antivirus)
-  for that, or the [windows-perf](../windows-perf/) skill.
+  for that, or the [windows-perf](../windows-perf/) skill. Elevated, in one `sudo` call:
+  `New-MpPerformanceRecording -RecordTo x.etl -Seconds 30`, then
+  `Get-MpPerformanceReport -Path x.etl -TopPaths 15 -TopPathsDepth 4 -TopExtensions 10 -TopFiles 20`.
+  `TopProcesses` can come back with blank process names, so find the writer with
+  `Get-CimInstance Win32_Process` instead. **A `node_modules` (re)install on the Dev Drive pinning
+  MsMpEng at ~7 cores is expected**: performance mode defers each scan but still scans every file
+  npm writes. It stops when the install does. Don't treat it as a missing exclusion.
 - Trust and filter policy are stored **per machine**. A VHDX copied to another machine mounts
   as an ordinary volume and must be re-designated.
 - **After a clean Windows reinstall, a surviving Dev Drive partition keeps its data but loses
