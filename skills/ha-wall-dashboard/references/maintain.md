@@ -95,6 +95,10 @@ in the upgrade is opt-in. Mention it, don't apply it unasked.
 | A tile shows a stale value with no error | the **integration** is stale, not the dashboard. Cloud devices drop their subscription and freeze mid-value. | the entity's `last_reported` in HA Developer Tools → States; reload the integration in HA |
 | "Today" energy shows a huge number | baseline from a day the meter reported garbage | already guarded against by `todayDelta`. If it still happens, the counter isn't really monotonic: use a `utility_meter` helper in HA with `today: false` |
 | "Today" tile blank on a new sensor | no history before midnight yet | fills in from the next day |
+| History chart: a series stays empty | entity has no `state_class` (no statistics), or got one recently: statistics start at the next full hour | `check-config`; the entity's attributes in Developer Tools → States |
+| History chart: bars on the wrong day or hour | tablet time zone ≠ Home Assistant's; rows are placed by their midpoint, so a day is right up to ±12 h, but hours shift by the difference | the time-zone notice; fix the tablet's zone |
+| History chart: "No connection" | socket down, or the tablet user can't read statistics | connection pill; HA log |
+| History chart never opens on the tablet (does on a PC) | the long-press needs the touch path | [kiosk.md](kiosk.md) → Touch; don't replace `wireLongPress` with pointer events |
 | Change deployed but tablet shows old | stamping bypassed: a dynamic import, a non-relative import, or a runtime-built URL without `assetUrl()` | [deploy.md](deploy.md) → cache-busting |
 | "Tablet time zone … ≠ Home Assistant …" bottom-right | tablet set to another zone (often UTC); "today" values reset at the wrong hour | fix the zone in the tablet's settings; [kiosk.md](kiosk.md) → Time zone |
 | Weather forecast strip empty | provider has no `get_forecasts` for that type | try `forecast: 'hourly'`, or another weather integration |

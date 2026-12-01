@@ -43,12 +43,22 @@ export default {
           { entity: 'light.kitchen', name: 'Kitchen', icon: 'silverware-fork-knife' },
           { entity: 'switch.garden_lights', name: 'Garden', icon: 'lamp' },
         ] },
+        // history: hold the panel → consumption (bars) and temperatures (lines)
+        // over 24 h / 7 d / 30 d. `history: true` charts the panel's own tiles;
+        // here gas is converted to kWh so both bars share one axis.
+        // Options: references/panels.md → History chart.
         { type: 'energy', size: 1, columns: 3, items: [
           { entity: 'sensor.electricity_import_total', name: 'Power', icon: 'flash', warnAbove: 15 },
           { entity: 'sensor.gas_total', name: 'Gas', icon: 'fire', decimals: 2 },
           { entity: 'sensor.power_now', name: 'Now', icon: 'gauge', today: false, decimals: 0,
             warnAbove: 2000, dangerAbove: 4000 },
-        ] },
+        ], history: {
+          bars: [
+            { entity: 'sensor.electricity_import_total', name: 'Power' },
+            { entity: 'sensor.gas_total', name: 'Gas', factor: 10.5, unit: 'kWh' }, // kWh per m³: see your bill
+          ],
+          lines: [{ entity: 'sensor.living_room_temperature', name: 'Living' }],
+        } },
         { type: 'status', size: 1, title: 'Doors & windows', items: [
           { entity: 'binary_sensor.front_door', name: 'Front door' },
           { entity: 'binary_sensor.back_door', name: 'Back door' },

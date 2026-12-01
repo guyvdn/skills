@@ -91,6 +91,52 @@ after every midnight. A baseline that can't be a real reading (≤ 0, or above t
 current value) blanks the tile rather than showing a lifetime total as "today".
 That case is explained in [gotchas.md](gotchas.md).
 
+#### History chart (`history`)
+
+Add `history` to a `sensors` or `energy` panel and a **long-press** on any of its
+tiles opens one chart: counters as **bars** (use per hour or per day), measurements
+as **lines** (hourly or daily average), over **24 h / 7 d / 30 d**. **‹ ›** step one
+whole period back or forward, chips switch series on and off (remembered per
+device and panel), and tapping or dragging across the chart shows that hour's or
+day's values. A short tap still does nothing. The point is to see things
+*together*: did closing the bedroom doors change the bedroom temperature and the
+gas use?
+
+```js
+// shorthand: the panel's own tiles
+{ type: 'energy', columns: 3, items: [ … ], history: true }
+
+// full form: a given list replaces the derived one for that kind only
+{ type: 'energy', columns: 3, items: [ … ], history: {
+  bars: [
+    { entity: 'sensor.grid_import_total', name: 'Power' },
+    { entity: 'sensor.gas_total', name: 'Gas', factor: 10.5, unit: 'kWh' }, // m³ → kWh, one axis
+  ],
+  lines: [
+    { entity: 'sensor.outdoor_temperature', name: 'Outside', dash: true },
+    { entity: 'sensor.living_room_temperature', name: 'Living' },
+    { entity: 'sensor.bedroom_temperature', name: 'Bedroom', on: false },
+  ],
+} }
+```
+
+- **Shorthand:** each tile is classified by its entity's `state_class`:
+  `total` / `total_increasing` → bar, `measurement` → line. Not by `today`: a
+  `daily_*` utility meter runs with `today: false` and is still a counter. Tiles
+  with no `state_class` or with `attribute` are left out (`check-config` says so).
+- **Full form:** `history: { lines: [...] }` keeps the panel's counters as bars and
+  adds these lines, the usual case (meters here, temperatures elsewhere).
+- Per series: `entity`, `name` (default: tile name, then `friendly_name`),
+  `color` (default: the theme's `--chart-1…6` in order), `factor` + `unit`
+  (scale and relabel; the readout also shows the raw value: `63.3 kWh (6.03 m³)`),
+  `dash`, `on: false` (chip starts off).
+- Bars share the right axis, lines the left: keep one unit per kind
+  (`check-config` warns otherwise).
+- Data comes from Home Assistant's **long-term statistics**, so 30 days and paging
+  back work, as far as HA has recorded. An entity without `state_class` has none:
+  [gotchas.md](gotchas.md).
+- Nothing on a tile shows that it can be held: tell the household.
+
 ### `media`
 One player: artwork, title, artist, previous / play-pause / next, volume ±.
 `{ type: 'media', entity: 'media_player.kitchen', name: 'Kitchen' }`

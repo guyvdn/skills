@@ -4,12 +4,17 @@
 //   entity, name?, icon?, attribute?, decimals?, unit?,
 //   today?: false,      // show current − value at local midnight (lifetime counters)
 //   warnAbove?, warnBelow?, dangerAbove?, dangerBelow?, okAbove?,
-// }] }
+// }],
+//   history?: true | { bars?: [series], lines?: [series] },  // long-press → chart
+// }  series: { entity, name?, color?, factor?, unit?, dash?, on? } — see references/panels.md
 import { createTile, createTileGrid } from '../core/tile.js';
 import { iconSvg } from '../core/icons.js';
 import { setWithUnit, displayUnit, fmtNumber, num } from '../core/format.js';
 import { fetchMidnightValue, todayDelta } from '../core/history.js';
 import { thresholdClass, isUnavailable, defaultIcon } from './logic.js';
+import { wireLongPress } from '../core/long-press.js';
+import { resolveSeries } from '../core/history-chart.js';
+import { createHistoryDialog } from '../core/history-dialog.js';
 
 export const card = false;
 
@@ -45,6 +50,23 @@ export function render(el, cfg, ctx) {
 
     if (today) armMidnightBaseline(item.entity, ctx, (b) => { baseline = b; paint(); });
   }
+
+  if (cfg.history) {
+    grid.classList.add('has-history');
+    wireLongPress(grid, {
+      onLongPress: () => historyDialog(ctx).open(resolveSeries(cfg, (id) => store.get(id)), cfg.title),
+    });
+  }
+}
+
+// One chart modal per dashboard, created on the first long-press.
+function historyDialog(ctx) {
+  if (!ctx.historyDialog) {
+    let storage = null;
+    try { storage = window.localStorage; } catch { /* blocked: chips just aren't remembered */ }
+    ctx.historyDialog = createHistoryDialog({ request: ctx.client.request, t: ctx.t, locale: ctx.locale, storage });
+  }
+  return ctx.historyDialog;
 }
 
 // Fetch today's baseline now, then again just after every local midnight —

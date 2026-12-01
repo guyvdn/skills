@@ -7,6 +7,7 @@
 //
 // --offline skips the HA lookup and only checks types, icons and structure.
 // Exit code 1 when something is wrong, so it can gate a deploy.
+import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
@@ -30,10 +31,15 @@ try {
 } catch (e) {
   fail(`Could not load the config: ${e.message}`);
 }
+// History-chart rules live with the chart code. A project made before starter 1.1.0
+// has no core/history-chart.js; that only matters if its config uses `history`.
+let checkHistory = null, historyCssMissing = null;
+try { ({ checkHistory, historyCssMissing } = await load('core/history-chart.js')); } catch { /* older starter */ }
 
 const problems = [];
 const warnings = [];
 const refs = []; // { entity, where, node, panel, role }
+const historyPanels = []; // { p, where }: checked against HA below
 
 // Which domain each panel role expects. Anything else is almost certainly a
 // mix-up (a sensor id in the weather panel, a light in climate).
@@ -49,7 +55,8 @@ function walk(node, where, panel, role) {
   for (const [k, v] of Object.entries(node)) {
     if (k === 'entity' && typeof v === 'string') refs.push({ entity: v, where, node, panel, role });
     else if (k === 'icon' && typeof v === 'string' && !ICONS[v]) problems.push(`${where}: unknown icon "${v}" (add it to core/icons.js)`);
-    else walk(v, `${where}.${k}`, panel, ['value', 'corner'].includes(k) ? 'value' : role);
+    // history series are any measurement/counter: skip the panel-role checks (today, domain)
+    else walk(v, `${where}.${k}`, panel, ['value', 'corner'].includes(k) ? 'value' : k === 'history' ? 'history' : role);
   }
 }
 
@@ -62,9 +69,24 @@ if (!Array.isArray(config.columns) || !config.columns.length) problems.push('con
     if (p.type === 'calendar' && !p.calendars?.length) problems.push(`${where}: no calendars`);
     if (['weather', 'media'].includes(p.type) && !p.entity) problems.push(`${where}: no entity`);
     if ((p.items?.length ?? 0) > 9) warnings.push(`${where}: ${p.items.length} tiles — likely too small to tap on a wall tablet`);
+    if (p.history) {
+      if (!['energy', 'sensors'].includes(p.type)) problems.push(`${where}: history only works on energy and sensors panels`);
+      else if (!checkHistory) problems.push(`${where}: history needs starter 1.1.0 or newer — run scaffold.mjs --upgrade`);
+      else historyPanels.push({ p, where });
+    }
     walk(p, where, p, p.type);
   });
 });
+// An upgrade keeps a locally edited style.css: then the chart has no CSS (an
+// unstyled modal under the dashboard, so "holding does nothing") and no colours.
+if (historyPanels.length && historyCssMissing) {
+  let css = '';
+  try { css = readFileSync(join(www, 'style.css'), 'utf8'); } catch { /* reported as missing below */ }
+  if (historyCssMissing(css)) {
+    warnings.push('style.css has no history-chart rules or --chart-1…6 colours (kept by an upgrade because it was edited?): '
+      + 'copy the "History chart" section and the --chart-* tokens from the starter');
+  }
+}
 if (typeof config.theme === 'object') refs.push({ entity: 'sun.sun', where: 'theme (day/night)' });
 
 if (!args.offline) {
@@ -93,6 +115,12 @@ if (!args.offline) {
       warnings.push(`${where}: today: true on ${entity}, which isn't a lifetime counter (state_class ${s.attributes?.state_class ?? 'none'}). `
         + 'Use today: false for live values and for daily_* meters that already reset at midnight.');
     }
+  }
+  // History chart: state_class (= statistics exist), units per axis, skipped tiles.
+  for (const { p, where } of historyPanels) {
+    const r = checkHistory(p, (id) => states.get(id));
+    problems.push(...r.problems.map((m) => `${where}: ${m}`));
+    warnings.push(...r.warnings.map((m) => `${where}: ${m}`));
   }
 }
 

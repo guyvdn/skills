@@ -53,10 +53,11 @@
       s('climate.bedroom', 'off', { current_temperature: 18.1, temperature: 18, target_temp_step: 0.5, friendly_name: 'Bedroom' }),
       s('light.living', 'on'), s('light.kitchen', 'off'), s('switch.garden', 'off'),
       s('scene.movie', 'scening'), s('lock.front', 'locked'), s('light.hall', 'unavailable'),
-      s('sensor.living_temp', '20.6', { unit_of_measurement: '°C' }),
-      s('sensor.elec', '6.8', { unit_of_measurement: 'kWh' }),
-      s('sensor.gas', '2.31', { unit_of_measurement: 'm³' }),
-      s('sensor.power', '2480', { unit_of_measurement: 'W' }),
+      s('sensor.living_temp', '20.6', { unit_of_measurement: '°C', state_class: 'measurement' }),
+      s('sensor.outdoor_temp', '6.2', { unit_of_measurement: '°C', state_class: 'measurement' }),
+      s('sensor.elec', '6.8', { unit_of_measurement: 'kWh', state_class: 'total_increasing' }),
+      s('sensor.gas', '2.31', { unit_of_measurement: 'm³', state_class: 'total_increasing' }),
+      s('sensor.power', '2480', { unit_of_measurement: 'W', state_class: 'measurement' }),
       s('binary_sensor.back_door', 'on', { device_class: 'door' }),
       s('binary_sensor.front_door', 'off', { device_class: 'door' }),
       s('media_player.kitchen', 'playing', { media_title: 'Midnight City', media_artist: 'M83', friendly_name: 'Kitchen speaker' }),
@@ -76,6 +77,28 @@
         return true;
       },
       async callServiceForResponse() { return { 'weather.demo': { forecast } }; },
+      // Long-term statistics for the history chart (hold the sensors panel):
+      // deterministic fake rows for every hour/day in the requested window.
+      async request(p) {
+        if (p.type !== 'recorder/statistics_during_period') return null;
+        const step = p.period === 'hour' ? 3600e3 : 864e5;
+        const wave = (k, a, b) => a + (b - a) * (0.5 + 0.5 * Math.sin(k * 1.7) * Math.cos(k * 0.6));
+        const rows = (fn) => {
+          const out = [];
+          for (let t = Date.parse(p.start_time); t < Date.parse(p.end_time); t += step) {
+            out.push({ start: t, end: t + step, ...fn(Math.round(t / step)) });
+          }
+          return out;
+        };
+        const day = step === 864e5;
+        const gen = {
+          'sensor.elec': (k) => ({ change: day ? wave(k, 4, 14) : wave(k, 0.1, 1.2) }),
+          'sensor.gas': (k) => ({ change: day ? wave(k + 3, 1, 6) : wave(k + 3, 0, 0.5) }),
+          'sensor.living_temp': (k) => ({ mean: wave(k + 1, 19.5, 21.8) }),
+          'sensor.outdoor_temp': (k) => ({ mean: wave(k + 5, 2, 9) }),
+        };
+        return Object.fromEntries(p.statistic_ids.filter((id) => gen[id]).map((id) => [id, rows(gen[id])]));
+      },
     };
 
     const columns = [
@@ -97,7 +120,14 @@
           { entity: 'lock.front', name: 'Front' },
           { entity: 'light.hall', name: 'Hall', icon: 'stairs' },
         ] },
-        { type: 'sensors', size: 1, columns: 3, items: [
+        // hold this panel: the history chart, on fake statistics (client.request above)
+        { type: 'sensors', size: 1, columns: 3, history: { bars: [
+          { entity: 'sensor.elec', name: 'Power' },
+          { entity: 'sensor.gas', name: 'Gas', factor: 10.5, unit: 'kWh' }, // m³ → kWh: one axis
+        ], lines: [
+          { entity: 'sensor.living_temp', name: 'Living' },
+          { entity: 'sensor.outdoor_temp', name: 'Outside', dash: true },
+        ] }, items: [
           { entity: 'sensor.elec', name: 'Power', icon: 'flash', decimals: 1 },
           { entity: 'sensor.gas', name: 'Gas', icon: 'fire', decimals: 2 },
           { entity: 'sensor.power', name: 'Now', icon: 'gauge', decimals: 0, warnAbove: 2000, dangerAbove: 4000 },

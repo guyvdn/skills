@@ -47,6 +47,7 @@ three or four tokens change.
 | `--radius`, `--shadow`, `--blur` | shape; `--blur` > 0 gives frosted glass |
 | `--glow` | a CSS `filter` on lit icons: `drop-shadow(...)` or `none` |
 | `--title-case`, `--title-spacing` | `uppercase` + wide tracking for a technical look |
+| `--chart-1` … `--chart-6` | history chart series colours, in order (a series' own `color` wins) |
 
 ## Making a new theme
 
@@ -75,6 +76,11 @@ the user's `style.css` and list it as edited. Fine, just mention it.
   A tile that inherits the bright text colour while off looks "on" from across the room.
 - **Contrast for the light theme**: `--warn` has to be darker on white
   (`#D97000`, not `#FF8800`), or warnings vanish in daylight.
+- **Chart colours need their own set per theme.** Six `--chart-*` colours that each
+  read on the theme's card background and differ from their neighbours: bright on the
+  dark themes, dark and saturated on `daylight`. A new theme needs all six, or its
+  chart draws invisible lines and black bars. Judge them in `themes.html` (hold the
+  sensors panel) on the tablet.
 - **Glow is a filter on the icon**, `drop-shadow` on a transparent SVG, so it hugs
   the shape. A `box-shadow` glow on the tile reads as a rectangle and looks cheap.
 - Burn-in: a static bright layout on an OLED panel will burn in. Dark themes and

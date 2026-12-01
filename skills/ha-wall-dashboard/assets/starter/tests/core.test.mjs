@@ -129,3 +129,14 @@ test('timeZoneNotice: same offset is fine, a different one warns', () => {
   assert.equal(timeZoneNotice(t, 'UTC', 'Europe/Brussels', winter), 'Tablet time zone UTC ≠ Home Assistant Europe/Brussels');
   assert.equal(timeZoneNotice(t, 'UTC', undefined, winter), null);
 });
+
+test('i18n: history chart strings in every language', () => {
+  const periods = { en: ['24 h', '7 d', '30 d'], nl: ['24 u', '7 d', '30 d'], fr: ['24 h', '7 j', '30 j'], de: ['24 Std', '7 T', '30 T'] };
+  for (const [lang, [h, w, m]] of Object.entries(periods)) {
+    const t = translator(lang);
+    assert.deepEqual([t('period24h'), t('period7d'), t('period30d')], [h, w, m], lang);
+    for (const k of ['historyLoading', 'historyOffline']) assert.notEqual(t(k), k, `${lang} ${k}`);
+  }
+  assert.deepEqual([translator('en')('historyLoading'), translator('en')('historyOffline')], ['Loading…', 'No connection']);
+  assert.notEqual(translator('nl')('historyOffline'), 'No connection');
+});
