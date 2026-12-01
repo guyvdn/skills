@@ -96,8 +96,9 @@ const byAreaThenName = (a, b) => (a.area ?? '~').localeCompare(b.area ?? '~') ||
 const candidates = {};
 for (const [group, rule] of Object.entries(RULES)) {
   candidates[group] = entities.filter(rule).sort(byAreaThenName)
-    .map(({ entity_id, name, area, state, unit, device_class, platform, options }) =>
-      ({ entity_id, name, area, state, unit, device_class, platform, ...(options ? { options } : {}) }));
+    // state_class stays: only entities with one have statistics (the history chart)
+    .map(({ entity_id, name, area, state, unit, device_class, state_class, platform, options }) =>
+      ({ entity_id, name, area, state, unit, device_class, state_class, platform, ...(options ? { options } : {}) }));
 }
 
 // Calendars: how many events in the next 30 days. A calendar that is empty

@@ -74,6 +74,10 @@ shows the tablet's zone too.
   separate touch path: `touchstart` with `preventDefault()` registered
   `{ passive: false }`, `touch-action: none` on the element, and pointer handlers
   that ignore `pointerType === 'touch'`. Works with a mouse ≠ works on the wall.
+  `core/long-press.js` has both (`wireLongPress`, and `wireScrub` for drags); the
+  history chart uses them. Its long-press is the one hold gesture on the wall, and
+  nothing on the tile hints at it: tell the household, and test it on the tablet
+  itself, including a slow drag across the chart.
 - **Ghost touches:** a tablet on a charger with a poor ground can register phantom
   taps, so lights toggle by themselves. If HA's logbook shows toggles nobody made,
   try a different charger/cable before suspecting the code. The dedicated

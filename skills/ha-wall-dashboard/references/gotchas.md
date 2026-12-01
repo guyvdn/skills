@@ -37,6 +37,20 @@ handling while "cleaning up", and so new panels don't reintroduce them.
   strips most entries. For some domains (climate) it returned *zero* rows over 30 days
   of real data.
 - **Recorder retention is ~10 days** by default; history further back is empty.
+  Anything longer (the history chart's 30 d and ‹ back) must come from **long-term
+  statistics**, WS `recorder/statistics_during_period`: hourly and daily
+  `mean`/`min`/`max` for measurements, `change` for counters, kept indefinitely.
+- **No `state_class`, no statistics.** HA only compiles statistics for entities with
+  a `state_class`; a series without one stays empty forever. After adding a
+  `state_class` (template sensor, customization), statistics start from the next
+  full hour; nothing is back-filled.
+- **Statistics rows start in HA's time zone**: day rows at HA's local midnight,
+  hourly rows on whole UTC hours. Don't match them to slots by exact timestamp:
+  a tablet in another zone (or a half-hour-offset zone) would get an empty chart.
+  `toSlots` puts each row in the slot that contains its midpoint, and the request
+  is padded by half a period so those edge rows come back at all.
+- **Today's daily row is partial** and the current hour is not in the hourly rows
+  until it's over. That's expected, not missing data.
 - **HA back-fills the last known state** into a history window, but only if the
   entity had *some* state before the window. A brand-new sensor has no midnight
   baseline on day one: blank, not wrong.
@@ -98,7 +112,11 @@ handling while "cleaning up", and so new panels don't reintroduce them.
 ## Touch and the tablet
 
 - **Pointer-only long-press dies on Android WebView** at ~500 ms (`pointercancel`).
-  A separate `touchstart` path with `preventDefault` and `{ passive: false }` is needed.
+  A separate `touchstart` path with `preventDefault` and `{ passive: false }` is needed
+  (`core/long-press.js`, `wireLongPress`).
+- **A slow drag dies the same way.** Pointer-only drag tracking (the history chart's
+  readout) froze ~0.5 s into a drag on the tablet. `wireScrub` uses the same touch
+  path. Desktop browsers and headless Chrome never show either failure.
 - **Colours differ on the device.** Deep orange looked brown on the tablet. Judge on the
   wall, never from a desktop screenshot.
 - **The real viewport is not the panel resolution**, and changes when the kiosk

@@ -192,6 +192,13 @@ recognises it). Rules of thumb:
 - Lights: prefer the **room group or area light** over individual bulbs.
 - Energy: a lifetime counter (`total_increasing`) with `today: true` (the default
   for `energy`) shows today's use; a power sensor (W) needs `today: false`.
+- Energy, history chart: offer it ("hold the energy panel → consumption and room
+  temperatures over a day, week or month, side by side"). If they want it, propose
+  `history: { lines: [...] }` with the outdoor temperature (dashed) and the rooms
+  they care about, picked from `candidates.temperature` **with `state_class:
+  measurement`** (others have no statistics). Bars come from the panel's counters;
+  if those mix units (kWh and m³ gas), propose `bars` with `factor`/`unit` for gas
+  (≈ 10–11 kWh/m³, the supplier's bill states the exact value).
 - Calendar: `upcoming30d` in the inventory says how many events each calendar
   has in the next 30 days. **Don't propose a calendar with 0** without saying so;
   an empty agenda reads as broken. Ask for a colour per calendar that stands out
@@ -243,6 +250,8 @@ the user now, not after the deploy.
    Commit if it's a git repo **and the user asks for it**.
 8. Hand over with a short "how to change it later": the theme, scale, a panel or
    a name are all one line in `dashboard.config.js`, and the user can simply ask for it.
+   If a panel has `history`, say plainly that **holding** it opens the chart: nothing
+   on the wall shows it.
    `themes.html` stays deployed for when they want to look again.
 
 ## Resuming

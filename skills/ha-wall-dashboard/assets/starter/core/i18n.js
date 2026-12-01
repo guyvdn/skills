@@ -8,6 +8,7 @@ const STRINGS = {
     allClear: 'All closed', nothingPlaying: 'Nothing playing', humidity: 'Humidity', wind: 'Wind',
     panelError: 'Panel failed — see console',
     timeZoneMismatch: 'Tablet time zone {tablet} ≠ Home Assistant {ha}',
+    historyLoading: 'Loading…', historyOffline: 'No connection', period24h: '24 h', period7d: '7 d', period30d: '30 d',
   },
   nl: {
     connecting: 'Verbinden…', reconnecting: 'Verbinding verbroken', auth_failed: 'Aanmelden mislukt — controleer het token',
@@ -15,6 +16,7 @@ const STRINGS = {
     allClear: 'Alles dicht', nothingPlaying: 'Er speelt niets', humidity: 'Vochtigheid', wind: 'Wind',
     panelError: 'Paneel mislukt — zie console',
     timeZoneMismatch: 'Tijdzone tablet {tablet} ≠ Home Assistant {ha}',
+    historyLoading: 'Laden…', historyOffline: 'Geen verbinding', period24h: '24 u', period7d: '7 d', period30d: '30 d',
   },
   fr: {
     connecting: 'Connexion…', reconnecting: 'Connexion perdue', auth_failed: 'Échec de connexion — vérifiez le jeton',
@@ -22,6 +24,7 @@ const STRINGS = {
     allClear: 'Tout est fermé', nothingPlaying: 'Aucune lecture', humidity: 'Humidité', wind: 'Vent',
     panelError: 'Échec du panneau — voir la console',
     timeZoneMismatch: 'Fuseau de la tablette {tablet} ≠ Home Assistant {ha}',
+    historyLoading: 'Chargement…', historyOffline: 'Pas de connexion', period24h: '24 h', period7d: '7 j', period30d: '30 j',
   },
   de: {
     connecting: 'Verbinde…', reconnecting: 'Verbindung verloren', auth_failed: 'Anmeldung fehlgeschlagen — Token prüfen',
@@ -29,6 +32,7 @@ const STRINGS = {
     allClear: 'Alles geschlossen', nothingPlaying: 'Keine Wiedergabe', humidity: 'Feuchte', wind: 'Wind',
     panelError: 'Panel-Fehler — siehe Konsole',
     timeZoneMismatch: 'Zeitzone Tablet {tablet} ≠ Home Assistant {ha}',
+    historyLoading: 'Laden…', historyOffline: 'Keine Verbindung', period24h: '24 Std', period7d: '7 T', period30d: '30 T',
   },
 };
 

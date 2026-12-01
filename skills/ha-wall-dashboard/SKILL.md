@@ -1,7 +1,7 @@
 ---
 name: ha-wall-dashboard
 description: 'Build and maintain a Home Assistant wall-tablet dashboard: a standalone, themeable vanilla-JS web app served from HA''s own www folder, live over the WebSocket API. Use when someone wants a wall/kiosk/tablet dashboard for Home Assistant, asks to set one up from scratch (a guided wizard discovers their entities, picks panels, theme and layout), or wants to change an existing one — add or move a panel, swap an entity, change the theme, fix a panel showing dashes or stale values, deploy, set up the tablet (Fully Kiosk), or upgrade to a newer starter. Not for Lovelace YAML dashboards.'
-version: 1.0.0
+version: 1.1.0
 compatibility: 'Home Assistant 2024.3+ (any install type) with write access to its config/www folder. Node 22+ on the machine running the scripts. Any modern tablet browser; Android + Fully Kiosk Browser recommended.'
 ---
 

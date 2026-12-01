@@ -25,6 +25,8 @@
    Themes. Every colour the components use is one of these tokens; a new theme
    is a new block. Semantic rule: --accent = normal/active, --warn = needs
    attention, --danger = something is broken. Never use --danger for decoration.
+   --chart-1…6: the history chart's series colours, in order; each must read on
+   this theme's card background and differ from its neighbours.
    ========================================================================== */
 :root, [data-theme="tron"] {
   --bg: radial-gradient(ellipse 140% 100% at 50% -20%, #1c2a3c 0%, #101b2b 45%, #070d16 100%);
@@ -40,6 +42,7 @@
   --shadow: 0 12px 36px rgba(0,0,0,.45);
   --glow: drop-shadow(0 0 calc(0.9 * var(--u)) rgba(0,229,255,.7));
   --title-case: uppercase; --title-spacing: .12em;
+  --chart-1: #00E5FF; --chart-2: #FF8800; --chart-3: #69F0AE; --chart-4: #EA80FC; --chart-5: #FFD740; --chart-6: #BDD0DF;
 }
 
 [data-theme="synthwave"] {
@@ -56,6 +59,7 @@
   --shadow: 0 0 24px rgba(185,103,255,.18), 0 12px 30px rgba(0,0,0,.5);
   --glow: drop-shadow(0 0 calc(1 * var(--u)) rgba(255,46,151,.8));
   --title-case: uppercase; --title-spacing: .18em;
+  --chart-1: #FF2E97; --chart-2: #05FFA1; --chart-3: #FFD319; --chart-4: #01CDFE; --chart-5: #B967FF; --chart-6: #F5E9FF;
 }
 
 [data-theme="nord"] {
@@ -71,6 +75,7 @@
   --shadow: 0 2px 8px rgba(0,0,0,.25);
   --glow: none;
   --title-case: none; --title-spacing: .02em;
+  --chart-1: #88C0D0; --chart-2: #D08770; --chart-3: #A3BE8C; --chart-4: #B48EAD; --chart-5: #EBCB8B; --chart-6: #E5E9F0;
 }
 
 [data-theme="amber"] {
@@ -86,6 +91,7 @@
   --shadow: none;
   --glow: drop-shadow(0 0 calc(0.7 * var(--u)) rgba(255,176,0,.75));
   --title-case: uppercase; --title-spacing: .2em;
+  --chart-1: #FFB000; --chart-2: #FFF1C2; --chart-3: #FF6A00; --chart-4: #FFD27F; --chart-5: #A86E00; --chart-6: #FF4D4D;
 }
 /* CRT scanlines, amber only. pointer-events:none so it never eats a tap. */
 [data-theme="amber"] body::after {
@@ -106,6 +112,7 @@
   --shadow: 0 4px 18px rgba(15,30,60,.08);
   --glow: none;
   --title-case: none; --title-spacing: .01em;
+  --chart-1: #0A84FF; --chart-2: #D97000; --chart-3: #12A150; --chart-4: #8E44AD; --chart-5: #C2185B; --chart-6: #4A5867;
 }
 
 /* ==========================================================================
@@ -285,3 +292,65 @@ button.tile:active { transform: scale(.97); }
 }
 .notice.is-warn { color: var(--warn); }
 .conn.is-error { color: var(--danger); }
+
+/* ==========================================================================
+   History chart (core/history-dialog.js): long-press an energy/sensors panel
+   with `history`. touch-action:none + user-select:none on the press target:
+   the tablet's own long-press would otherwise cancel ours (see long-press.js).
+   ========================================================================== */
+.has-history { touch-action: none; user-select: none; -webkit-user-select: none; }
+.has-history.is-holding { transform: scale(.98); transition: transform .5s ease; }
+.hist-backdrop {
+  position: fixed; inset: 0; z-index: 50;
+  background: rgba(0,0,0,.6);
+  display: flex; align-items: center; justify-content: center;
+}
+.hist-backdrop[hidden] { display: none; } /* display:flex above beats the UA [hidden] rule */
+.hist-modal {
+  width: min(96vw, calc(160 * var(--u))); max-height: 94vh;
+  background: var(--card-bg); border: var(--border-w) solid var(--card-border);
+  border-radius: var(--radius); box-shadow: var(--shadow);
+  backdrop-filter: blur(var(--blur)); -webkit-backdrop-filter: blur(var(--blur));
+  padding: var(--pad); display: flex; flex-direction: column; gap: var(--gap);
+  font-family: var(--font); color: var(--text);
+  user-select: none; -webkit-user-select: none;
+}
+[data-theme="tron"] .hist-modal, :root:not([data-theme]) .hist-modal { background-color: #0d1724; }
+[data-theme="synthwave"] .hist-modal { background-color: #1a0a2e; }
+[data-theme="amber"] .hist-modal { background-color: #0b0700; }
+.hist-header { display: flex; align-items: flex-start; gap: var(--gap); }
+.hist-title {
+  font-size: var(--sz-sm); color: var(--text-2); align-self: center;
+  text-transform: var(--title-case); letter-spacing: var(--title-spacing);
+}
+/* period switch and ‹ range › side by side: same box height, contents centred */
+.hist-seg, .hist-nav {
+  display: flex; flex-shrink: 0; align-items: center; height: calc(5 * var(--u));
+  border: var(--border-w) solid var(--card-border); border-radius: calc(var(--radius) * .6); overflow: hidden;
+}
+.hist-seg button, .hist-nav button {
+  height: 100%; display: flex; align-items: center;
+  background: none; border: 0; font: inherit; cursor: pointer; color: var(--text-2);
+}
+.hist-seg button { font-size: var(--sz-sm); padding: 0 calc(2 * var(--u)); }
+.hist-seg button.on { background: var(--card-on-bg); color: var(--text); }
+.hist-nav button { font-size: var(--sz-md); line-height: 1; padding: 0 calc(1.8 * var(--u)) calc(.3 * var(--u)); color: var(--text); }
+.hist-nav button:disabled { color: var(--text-dim); opacity: .5; cursor: default; }
+.hist-nav-label { min-width: 13ch; text-align: center; font-size: var(--sz-sm); color: var(--text-2); font-variant-numeric: tabular-nums; }
+.hist-chips { display: flex; flex-wrap: wrap; gap: calc(.8 * var(--u)); flex: 1; }
+.hist-chip {
+  font: inherit; font-size: calc(1.7 * var(--u)); padding: calc(.6 * var(--u)) calc(1.1 * var(--u));
+  border-radius: calc(var(--radius) * .5); cursor: pointer; background: transparent;
+  border: var(--border-w) solid var(--card-border); color: var(--text-dim);
+  display: flex; gap: calc(.6 * var(--u)); align-items: center;
+}
+.hist-chip i { width: calc(1.1 * var(--u)); height: calc(1.1 * var(--u)); border-radius: 3px; background: var(--c); opacity: .35; }
+.hist-chip.on { color: var(--text); border-color: var(--c); }
+.hist-chip.on i { opacity: 1; }
+.hist-close { background: none; border: 0; color: var(--text-2); font: inherit; font-size: var(--sz-md); line-height: 1; cursor: pointer; padding: 0 calc(.5 * var(--u)); }
+.hist-chart { width: 100%; height: auto; display: block; touch-action: none; font-family: var(--font); }
+.hist-readout {
+  min-height: calc(2.6 * var(--u)); display: flex; flex-wrap: wrap; gap: calc(.4 * var(--u)) calc(2 * var(--u));
+  font-family: var(--font-mono); font-size: calc(1.7 * var(--u)); color: var(--text-2);
+}
+.hist-readout b { color: var(--text); font-weight: 400; }
