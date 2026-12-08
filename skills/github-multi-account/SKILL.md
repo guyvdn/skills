@@ -116,6 +116,12 @@ should stay empty. For the end-to-end check, run a headless session in a client 
   gh 2.74.1, `--with-token --insecure-storage`). Afterwards the default dir's `gh auth status` says
   `<personal>` while it actually sends the client's token. Always `switch` back and check with
   `gh api user`, not with `gh auth status`.
+- **So does a `gh auth switch` with `GH_CONFIG_DIR` set**, even to the dir's only account (2026-12-08:
+  a Copilot session in the client folder ran `gh auth switch -u <client>` because its instructions
+  said so, and git fetch for a personal-account repo in T3 Code started returning "Repository not
+  found"). Tell every agent working in the client folder (Copilot instructions, `CLAUDE.md`) that
+  plain `gh` is already the client account, and that it must never run `gh auth switch`, `login`,
+  `logout` or `refresh`.
 - **`--insecure-storage` is what isolates the dir.** Without it the token goes to the shared keyring
   and the dir is isolated in name only. For the same reason, **never run `gh auth refresh`** against
   the dir: it moves the token back to the keyring. Re-run the full `login` to change scopes.
