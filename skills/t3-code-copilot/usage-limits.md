@@ -103,3 +103,27 @@ Start-Process $lnk.FullName   # start it now too
 
 Stop it by finding the `pwsh.exe` whose command line contains `copilot-usage-hub.ps1`
 (`Get-CimInstance Win32_Process -Filter "Name='pwsh.exe'"`) and remove the hub in T3's settings.
+
+## Outside T3: a taskbar icon
+
+[`scripts/copilot-usage-tray.ps1`](scripts/copilot-usage-tray.ps1) shows the same quota as a
+notification-area icon that refreshes every 5 minutes. It is independent of the hub and of T3. The
+icon shows the percentage used, and its colour shows the pace against an even spread over the
+period's workdays: green on or under, orange above, red more than 10 points above. The tooltip
+holds credits, a progress bar with the expected mark, and the reset date. Use `-BudgetCredits` for
+a cost centre with no quota, or for a budget of your own; with neither, it shows raw credits in
+blue. The account is a gh config dir (`-GhConfigDir`), as for the hub.
+
+Install it as a startup item with
+[`scripts/install-copilot-usage-tray.ps1`](scripts/install-copilot-usage-tray.ps1)
+`-GhConfigDir "$HOME\.gh-work" [-BudgetCredits <n>]`; `-Remove` takes it away again.
+
+Two traps it handles, both of which make the icon disappear after a PowerShell Store update:
+
+- **The shortcut's `pwsh.exe` path.** Same as for the hub above: the installer uses the app
+  execution alias, never `$PSHOME`.
+- **"Always show on the taskbar".** Windows stores this as `IsPromoted` under
+  `HKCU\Control Panel\NotifyIconSettings`, keyed to the exact exe path, which for a Store install
+  contains the version. After an update the icon runs but drops back under the `^` arrow, which
+  looks like it is gone. The setting only appears once the icon has been shown, so the tray script
+  sets it on itself 5 seconds after start.
