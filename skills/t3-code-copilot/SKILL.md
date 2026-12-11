@@ -1,7 +1,7 @@
 ---
 name: t3-code-copilot
-description: 'Use this skill when someone wants to use GitHub Copilot CLI inside T3 Code, add Copilot (or any other ACP agent) as a T3 Code provider, or run Copilot CLI under a second GitHub account (a work, client or Enterprise Managed User account) without disturbing the account `gh` or another Copilot login uses. Covers adding Copilot as a local ACP command, the provider instance shape in T3''s settings.json, isolating the login with COPILOT_HOME, the token variables that silently override it, what the provider''s "Available" status and "Sign in" button do and do not mean, how to verify which account a thread really uses, why an MCP server works in the terminal but not in T3 or is "blocked by policy", and why T3 shows no Copilot usage or limits (with a local stand-in hub that feeds the premium-request quota into T3''s Limits view).'
-version: 1.2.0
+description: 'Use this skill when someone wants to use GitHub Copilot CLI inside T3 Code, add Copilot (or any other ACP agent) as a T3 Code provider, or run Copilot CLI under a second GitHub account (a work, client or Enterprise Managed User account) without disturbing the account `gh` or another Copilot login uses. Covers adding Copilot as a local ACP command, the provider instance shape in T3''s settings.json, isolating the login with COPILOT_HOME, the token variables that silently override it, what the provider''s "Available" status and "Sign in" button do and do not mean, how to verify which account a thread really uses, why an MCP server works in the terminal but not in T3 or is "blocked by policy", and why T3 shows no Copilot usage or limits (with a local stand-in hub that feeds the premium-request quota into T3''s Limits view, and a taskbar icon that shows it outside T3).'
+version: 1.3.0
 ---
 
 # GitHub Copilot CLI in T3 Code, on a chosen account
@@ -37,6 +37,7 @@ has moved.
 | About to… | Read |
 |---|---|
 | show Copilot usage or limits in T3, which has no Copilot source | [usage-limits.md](usage-limits.md) |
+| show Copilot usage as a taskbar icon, or find out why that icon or the hub vanished after a PowerShell update | [usage-limits.md](usage-limits.md#outside-t3-a-taskbar-icon) |
 
 ## Setup
 
