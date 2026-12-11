@@ -84,11 +84,19 @@ admin rights. Launch it through `conhost.exe --headless` (Windows 11): `pwsh.exe
 program, so `-WindowStyle Hidden` alone still flashes a console window at logon, while a headless
 console host never creates one.
 
+Point it at a `pwsh.exe` path that survives updates. With PowerShell from the Microsoft Store,
+`$PSHOME` is a versioned folder (`...\WindowsApps\Microsoft.PowerShell_7.7.0.0_x64__...`): the
+next Store update deletes it, the shortcut then fails silently at logon, and T3 shows
+`ECONNREFUSED` after the next reboot. Use the app execution alias in
+`%LOCALAPPDATA%\Microsoft\WindowsApps` instead (an MSI install's `C:\Program Files\PowerShell\7`
+is stable too):
+
 ```powershell
 $s = '<skill>\scripts\copilot-usage-hub.ps1'
+$pwsh = (Get-Command pwsh.exe).Source   # the alias for the Store install; never $PSHOME
 $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Startup')) 'Copilot usage hub.lnk'))
 $lnk.TargetPath = "$env:WINDIR\System32\conhost.exe"
-$lnk.Arguments = "--headless `"$(Join-Path $PSHOME 'pwsh.exe')`" -NoProfile -File `"$s`" -GhConfigDir `"$HOME\.gh-work`""
+$lnk.Arguments = "--headless `"$pwsh`" -NoProfile -File `"$s`" -GhConfigDir `"$HOME\.gh-work`""
 $lnk.WorkingDirectory = Split-Path $s; $lnk.Save()
 Start-Process $lnk.FullName   # start it now too
 ```
