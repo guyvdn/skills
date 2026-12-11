@@ -29,7 +29,9 @@ URL, management key, optional label). T3 makes two management calls to it
 `http://localhost:8329`, reads the quota with `gh api /copilot_internal/user` and returns it as a
 Codex `wham/usage` response: one window, `used_percent = 100 - percent_remaining` of
 `premium_interactions`, `reset_at` from `quota_reset_date`, `limit_window_seconds` of 30 days
-(T3 calls anything of 43,200 minutes or more "Monthly").
+(T3 calls anything of 43,200 minutes or more "Monthly"). With `-BudgetCredits <n>` it reports
+`credits_used / n` instead, for a cost centre with no quota (where `percent_remaining` says
+nothing) or a budget of your own.
 
 Trade-offs to state up front:
 

@@ -20,11 +20,16 @@ paste it into T3 as the hub's "Management key".
 ./copilot-usage-hub.ps1
 .EXAMPLE
 ./copilot-usage-hub.ps1 -GhConfigDir "$HOME\.gh-work", "$HOME\.gh-client" -Port 8330
+.EXAMPLE
+# Report usage against a budget of your own (or a cost centre with no quota) instead of the quota
+./copilot-usage-hub.ps1 -GhConfigDir "$HOME\.gh-work" -BudgetCredits 50000
 #>
 param(
     [string[]]$GhConfigDir = @(''),
     [int]$Port = 8329,
-    [int]$CacheSeconds = 120
+    [int]$CacheSeconds = 120,
+    # > 0: used_percent = credits_used / BudgetCredits, for every account, instead of the quota
+    [int]$BudgetCredits = 0
 )
 
 $ErrorActionPreference = 'Stop'
@@ -66,7 +71,8 @@ function Get-CodexUsageBody($account) {
     if (-not $account.Cached -or ([datetime]::UtcNow - $account.CachedAt).TotalSeconds -ge $CacheSeconds) {
         $user = Invoke-Gh $account.ConfigDir @('api', '/copilot_internal/user') | ConvertFrom-Json
         $q = $user.quota_snapshots.premium_interactions
-        $used = if ($q.unlimited) { 0 } else { [math]::Round(100 - $q.percent_remaining, 2) }
+        $used = if ($BudgetCredits -gt 0) { [math]::Round([double]$q.credits_used / $BudgetCredits * 100, 2) }
+        elseif ($q.unlimited) { 0 } else { [math]::Round(100 - $q.percent_remaining, 2) }
         $reset = [datetimeoffset]::ParseExact($user.quota_reset_date, 'yyyy-MM-dd', [cultureinfo]::InvariantCulture,
             [System.Globalization.DateTimeStyles]::AssumeUniversal)
         $account.Cached = @{
