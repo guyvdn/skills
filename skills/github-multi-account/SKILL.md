@@ -1,6 +1,6 @@
 ---
 name: github-multi-account
-description: 'Use this skill when one Windows machine works for several GitHub accounts (personal, employer, client) and a folder of repos must commit, push and run `gh` as its own account, or when commits, pushes, PRs or `gh` calls in a client folder come out as the wrong account. Covers per-folder git identity with includeIf, an isolated gh config dir per account, getting that dir into terminals (a direnv-style .envrc.ps1), T3 Code provider environments and Claude Code sessions (a SessionStart/CwdChanged hook writing GH_TOKEN to CLAUDE_ENV_FILE), and the traps: gh auth switch is global, a second-dir login clobbers the shared keyring slot, gh auth token ignores -u, and the PowerShell tool drops env-file paths.'
+description: 'Use this skill when one Windows machine works for several GitHub accounts (personal, employer, client) and a folder of repos must commit, push and run `gh` as its own account, or when commits, pushes, PRs or `gh` calls in a client folder come out as the wrong account. Covers per-folder git identity with includeIf, an isolated gh config dir per account, getting that dir into terminals (a direnv-style .envrc.ps1), T3 Code provider environments and Claude Code sessions (a SessionStart/CwdChanged hook writing GH_TOKEN to CLAUDE_ENV_FILE), and the traps: gh auth switch is global, a second-dir login clobbers the shared keyring slot, gh auth token -u loses to a token variable, and the PowerShell tool drops env-file paths.'
 version: 1.0.0
 ---
 
@@ -138,9 +138,16 @@ personal repo run `cd <client repo> && pwd` and then, as a separate command,
 - **`--insecure-storage` is what isolates the dir.** Without it the token goes to the shared keyring
   and the dir is isolated in name only. For the same reason, **never run `gh auth refresh`** against
   the dir: it moves the token back to the keyring. Re-run the full `login` to change scopes.
-- **`gh auth token -u <user>` ignores `-u`.** It returns the active account's token, so
-  `GH_TOKEN=$(gh auth token -u x)` does not pin anything. Read the token from the isolated dir
-  (`GH_CONFIG_DIR=... gh auth token`) or from `git credential fill` with a `username=` line.
+- **`gh auth token -u <user>` only honours `-u` with no token variable set.** With
+  `GH_TOKEN`/`GITHUB_TOKEN` unset it returns that account's token (gh 2.74.1). An earlier check
+  found every `-u` returning the same token, most likely because a token variable was set, which gh
+  prefers over any stored login. In a shell an identity hook may have touched, read the token from
+  the isolated dir (`GH_CONFIG_DIR=... gh auth token`) or from `git credential fill` with a
+  `username=` line.
+- **Never print a token while testing this, not even through an error message.** Compare hashes
+  or `gh api user --jq .login` instead. In PowerShell, don't name a helper `h`: `h` is an alias of
+  `Get-History`, aliases beat functions, and `H (gh auth token)` printed the raw token in the
+  resulting error (2026-12-11; the token had to be revoked).
 - **Env-file values with slashes never reach PowerShell.** See step 3.
 - `gh auth git-credential` honours `GH_TOKEN` too. That is harmless inside the folder, because it is
   the same account the includeIf picks.
