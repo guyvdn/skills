@@ -36,12 +36,15 @@ matter:
 
 ## 2. Find the box on the LAN (from Windows)
 
-The box comes up with a DHCP address you don't know yet. Scan the **whole subnet** (mind the
-`/23` — that's two `/24`s, `.0.x` *and* `.1.x`) for SSH servers and read their banners;
-the Ubuntu box identifies itself:
+The box comes up with a DHCP address you don't know yet. Scan the **whole subnet** for SSH
+servers and read their banners; the Ubuntu box identifies itself. Check the prefix length
+first (`Get-NetIPAddress -AddressFamily IPv4`): a `/23` is two `/24`s, so list both third
+octets in `$thirds`. Set the two variables to the values from the private `CLAUDE.md` and run
+the block as one call:
 
 ```powershell
-$ips = foreach($a in 0..1){ foreach($b in 1..254){ "192.168.$a.$b" } }
+$base = '192.168'; $thirds = 1   # e.g. $thirds = 0,1 for a /23
+$ips = foreach($a in $thirds){ foreach($b in 1..254){ "$base.$a.$b" } }
 $ips | ForEach-Object -Parallel {
   $c = [System.Net.Sockets.TcpClient]::new()
   try {
@@ -59,7 +62,8 @@ printers) look different. To re-find it by MAC after an IP change, refresh ARP a
 up:
 
 ```powershell
-1..254 | ForEach-Object -Parallel { $null = Test-Connection "192.168.1.$_" -Count 1 -TimeoutSeconds 1 -Quiet } -ThrottleLimit 128 | Out-Null
+$net = '192.168.1'   # the /24 the box was last seen in
+1..254 | ForEach-Object -Parallel { $null = Test-Connection "$using:net.$_" -Count 1 -TimeoutSeconds 1 -Quiet } -ThrottleLimit 128 | Out-Null
 Get-NetNeighbor -AddressFamily IPv4 | Where-Object LinkLayerAddress -eq '<MAC>'
 ```
 

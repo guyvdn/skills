@@ -83,7 +83,7 @@ and secrets need no per-app thought.
 - **`sed` under `set -e` can abort silently** → re-read files after editing; prefer Python.
 - **Stale `known_hosts`** after DHCP reuse → `ssh-keygen -R <ip>` (symptom can be a misleading
   "Connection closed", not just "Host key verification failed").
-- **Scan the full `/23`**, not one `/24`, when hunting for the box.
+- **Scan the whole subnet** when hunting for the box: on a `/23`, that is two `/24`s.
 - **Secrets:** never persist a password to disk (classifier blocks it); read from the
   clipboard in memory. Mask secrets in any command output you print
   (`sed -E 's/(password:).*/\1 ****/'`). The WiFi passphrase lives **cleartext** in the
