@@ -36,6 +36,7 @@ npx skills@1.11.0 add guyvdn/skills
 | [github-multi-account](skills/github-multi-account/) | Make each folder of repos commit, push and run `gh` as its own GitHub account on one machine: an `includeIf` for git, an isolated `gh` config dir per account, and a way to get that dir into each kind of shell (a direnv-style `.envrc.ps1` for terminals, a T3 Code provider environment, a Claude Code SessionStart/CwdChanged hook that writes `GH_TOKEN`). Covers the traps: `gh auth switch` is machine-wide, logging in to a second config dir overwrites the shared keyring slot, `gh auth token -u` ignores `-u`, and the PowerShell tool drops env-file values that contain paths. |
 | [remarkable](skills/remarkable/) | Read, transcribe and summarize handwritten notebooks from a reMarkable tablet — lists the tablet over USB (10.11.99.1) or the cloud (rmapi), exports a notebook to PDF, rasterises the pages for vision OCR, and writes a transcript plus a summary of decisions, actions and unanswered questions. Includes the transcription honesty rules and why a VPN makes a plugged-in tablet unreachable. |
 | [ha-wall-dashboard](skills/ha-wall-dashboard/) | Build and maintain a Home Assistant wall-tablet dashboard — a themeable vanilla-JS web app served from HA's own `www` folder, live over the WebSocket API. A setup wizard discovers the entities, picks panels, theme (five built in, previewable on the tablet) and layout, with an optional long-press history chart (consumption and temperatures over a day, week or month); scripts scaffold, validate the config against the live HA, deploy with cache-busting, and upgrade without trampling local edits. |
+| [home-lan-dropouts](skills/home-lan-dropouts/) | Work out why a device on a home network keeps dropping for a second or two (a console kicked from online games, a TV that stalls): a timestamped multi-target ping watch from a wired host with the router, switch neighbours and internet hops as controls, the link-up broadcast fingerprint that proves a cable or port flap, PlayStation rest-mode detection over its discovery port, and the false alarms (Google ICMP throttling, unsynced clocks) that point at the wrong culprit. |
 | [ubuntu-home-server](skills/ubuntu-home-server/) | Rebuild runbook for a headless Ubuntu Server box driven from Windows — install from the USB (keyboard-layout trap, enable SSH), find it on the LAN by SSH banner and MAC, fix the WiFi that subiquity breaks (netplan's networkd backend rejects `match:`; define by interface name), stop cloud-init reverting the fix, apply netplan without dropping your own session, bootstrap sudo over paramiko (key connect + `sudo -S`, password from the clipboard in memory), then switch to a dedicated key, passwordless sudo and no password SSH in one checked script, keep it running with the lid closed, and pin the IP via a DHCP reservation. Plus the operations reference, one file per topic: deploying Docker apps under `/srv/<app>`, restic backups with SQLite hooks and an HA webhook report, unattended upgrades with a timed reboot, Beszel and Glances → Home Assistant monitoring, Tailscale + T3 Code agent sessions from the phone, and a Samba share Windows PCs map as a drive letter. |
 | [pc-game-graphics](skills/pc-game-graphics/) | Make a PC game look better by editing its config instead of describing menus: a read-only audit (install folder, engine, shipped DLSS/XeSS/FSR DLLs and versions, config files, GPU, monitor EDID modes), Unreal enum values read straight from the shipping exe, a dated backup, edits with the game closed and a line diff to prove only the intended keys changed. Covers what actually improves the image (DLAA, Lumen + ray reconstruction, lens effects off), what to leave alone (frame gen, weak HDR) and the traps (CRLF lost to `sed -i`, enum order stored reversed, legacy keys, a monitor stuck at 60 Hz by its cable). Per-game notes, starting with Everspace 2. |
 
@@ -87,6 +88,8 @@ After installing, ask your AI agent:
 - *"Pull the action items out of my reMarkable notebook"*
 - *"Which notebook did I write about the migration in?"*
 - *"My reMarkable is plugged in but I can't reach 10.11.99.1"*
+- *"The PlayStation keeps disconnecting for a second, can you find out why?"*
+- *"Is it my Wi-Fi, the switch or the internet that keeps dropping?"*
 - *"Set up a Home Assistant dashboard for the tablet on my wall"*
 - *"Add the garden lights to my wall dashboard"*
 - *"My wall dashboard shows a dash instead of the temperature"*
@@ -115,6 +118,17 @@ node skills/ha-wall-dashboard/scripts/discover.mjs --project ~/wall-dashboard
 node skills/ha-wall-dashboard/scripts/check-config.mjs --project ~/wall-dashboard
 node skills/ha-wall-dashboard/scripts/deploy.mjs --project ~/wall-dashboard --to '\\homeassistant.local\config\www\wall'
 node skills/ha-wall-dashboard/scripts/scaffold.mjs --to ~/wall-dashboard --upgrade
+```
+
+Python scripts (Python 3, any OS, no admin):
+
+```bash
+# Watch a device, its switch neighbours, the router and the internet; events only on stdout
+python skills/home-lan-dropouts/scripts/netwatch.py --minutes 30 --log watch.log console=192.168.1.50 tv=192.168.1.51 router=192.168.1.1 cf=1.1.1.1 --ps-state 192.168.1.50
+python skills/home-lan-dropouts/scripts/summarize.py watch.log --min 2
+
+# Clock offset against NTP, before lining up logs from several hosts
+python skills/home-lan-dropouts/scripts/clock_offset.py
 ```
 
 ```powershell
