@@ -1,7 +1,8 @@
 ---
 name: home-lan-dropouts
-description: 'Use this skill when a device on a home network keeps disconnecting for a second or two and then recovers — a game console kicked from online matches, a TV or streaming box that stalls, "my PlayStation/Xbox keeps losing connection", intermittent packet loss — and the user wants to know whether the Wi-Fi, a cable, a switch, the router or the internet connection is to blame. Covers finding the device on the LAN, choosing control targets, catching the event with a timestamped multi-target ping watch, the link-up broadcast fingerprint that proves a cable/port flap, PlayStation rest-mode detection, and the false alarms (Google ICMP throttling, clock skew) that point at the wrong culprit. Not for slow-but-stable connections (speed tests) or Wi-Fi coverage planning.'
-version: 1.0.0
+description: 'Finds out why a device on a home network drops for a second or two and recovers: whether the Wi-Fi, a cable, a switch, the router or the internet connection is to blame. Use when a game console is kicked from online matches, a TV or streaming box stalls, "my PlayStation/Xbox keeps losing connection", or there is intermittent packet loss on the LAN. Covers finding the device, choosing control targets, a timestamped multi-target ping watch, the link-up broadcast fingerprint that proves a cable or port flap, PlayStation rest-mode detection, and the false alarms (Google ICMP throttling, clock skew) that blame the wrong thing. Not for slow but stable connections (speed tests) or Wi-Fi coverage planning.'
+metadata:
+  version: "1.1.0"
 ---
 
 # Brief dropouts on a home LAN
@@ -10,6 +11,10 @@ A device that drops for "a second or two" can't be diagnosed by looking at it on
 is to **catch an event while it happens, from a wired host, with control targets probed in the
 same instant**, then ask what dropped *together*. Each layer between the device and the
 internet has a target that only fails if that layer fails.
+
+Paths under `scripts/` below are relative to this skill's folder: run the scripts by their full
+path, or from that folder. Upper-case words in commands (`ISP_HOP`, `IFACE`, `DEVICE_MAC`) are
+placeholders to replace.
 
 ## Workflow
 
@@ -43,8 +48,10 @@ internet has a target that only fails if that layer fails.
    ```bash
    python scripts/netwatch.py --minutes 30 --log watch.log \
        console=192.168.1.50 tv=192.168.1.51 bridge=192.168.1.52 router=192.168.1.1 \
-       cf=1.1.1.1 isp=<first public hop from tracert/traceroute> --ps-state 192.168.1.50
+       cf=1.1.1.1 isp=ISP_HOP --ps-state 192.168.1.50
    ```
+
+   `ISP_HOP` is the first public hop that `tracert` / `traceroute` shows past the router.
 
    Every probe goes to the log; stdout carries only `DOWN`/`UP`/`ps-state` changes, so it can
    feed an event monitor directly. Ask the user to have the device in use (a game running), and
@@ -55,8 +62,8 @@ internet has a target that only fails if that layer fails.
    works, since the router bridges broadcasts to Wi-Fi:
 
    ```bash
-   sudo timeout 3600 tcpdump -i <iface> -n -tttt -l -e \
-     "ether src <device-mac> and (broadcast or multicast or arp or port 67 or port 68)" > bcast.txt
+   sudo timeout 3600 tcpdump -i IFACE -n -tttt -l -e \
+     "ether src DEVICE_MAC and (broadcast or multicast or arp or port 67 or port 68)" > bcast.txt
    ```
 
 5. **Read the result**: `python scripts/summarize.py watch.log --min 2`, and line the runs up
@@ -124,29 +131,16 @@ the device), which is normal.
   link. This is a hypothesis to test by bypassing the switch, not a conclusion from the
   capture alone.
 
-## PlayStation discovery and power state
-
-PS4 and PS5 answer an unauthenticated UDP probe: PS5 on port `9302`, PS4 on `987`.
-
-```
-SRCH * HTTP/1.1
-device-discovery-protocol-version:00030010
-```
-
-The reply's first line is `HTTP/1.1 200 Ok` when awake and `HTTP/1.1 620 Server Standby` in rest
-mode; the headers carry `host-type` (`PS4`/`PS5`), `host-name`, `host-id` (its MAC) and
-`system-version`. `netwatch.py --ps-state` polls this every 2 s. A single `no-reply` between
-two `200 Ok` answers is a lost UDP packet, not a state change. When the console shuts down or restarts,
-it first sends a short non-HTTP reply (logged as `unexpected-reply`), then stops answering
-discovery, and only then stops answering ping. A neighbour such as the TV going quiet a few
-seconds later usually means someone switched everything off, not a fault.
-
 ## Scripts
 
-All are plain Python 3 with no dependencies, need no admin or root, and run on Windows and Linux.
+All are plain Python 3 with no dependencies, need no admin or root, and run on Windows and Linux. All take `--help`.
 
-- **`scripts/netwatch.py`**: multi-target ping watch with event output, optional PlayStation
-  power-state polling. `--help` for options.
-- **`scripts/summarize.py`**: per-target loss and every run of consecutive losses from a
-  `netwatch.py` log.
-- **`scripts/clock_offset.py`**: this host's clock offset against NTP, before lining logs up.
+- **[scripts/netwatch.py](scripts/netwatch.py)**: multi-target ping watch with event output,
+  optional PlayStation power-state polling.
+- **[scripts/summarize.py](scripts/summarize.py)**: per-target loss and every run of
+  consecutive losses from a `netwatch.py` log.
+- **[scripts/clock_offset.py](scripts/clock_offset.py)**: this host's clock offset against
+  NTP, before lining logs up.
+
+How `--ps-state` talks to the console, and what each reply means (including the reply before a
+shutdown): [references/playstation.md](references/playstation.md).

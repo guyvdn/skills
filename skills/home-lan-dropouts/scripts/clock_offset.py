@@ -7,14 +7,14 @@ more make a cause and its effect appear in the wrong order.
   python clock_offset.py                     # pool.ntp.org and time.windows.com
   python clock_offset.py time.cloudflare.com
 """
-import socket, struct, sys, time
+import argparse, socket, struct, time
 
-NTP_EPOCH = 2208988800
+NTP_EPOCH = 2208988800  # seconds between 1900-01-01 (NTP) and 1970-01-01 (Unix)
 
 
 def offset(host):
     s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
-    s.settimeout(3)
+    s.settimeout(3)  # an NTP answer takes milliseconds; 3 s only covers a slow first DNS lookup
     try:
         t0 = time.time()
         s.sendto(b"\x1b" + 47 * b"\0", (host, 123))
@@ -26,7 +26,10 @@ def offset(host):
     return (t0 + t1) / 2 - server  # positive = this clock runs ahead
 
 
-for host in sys.argv[1:] or ["pool.ntp.org", "time.windows.com"]:
+ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+ap.add_argument("servers", nargs="*", default=["pool.ntp.org", "time.windows.com"],
+                help="NTP servers to ask (default: pool.ntp.org time.windows.com)")
+for host in ap.parse_args().servers:
     try:
         print(f"{host:22} local clock {offset(host):+.3f}s")
     except OSError as e:
