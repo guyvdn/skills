@@ -1,8 +1,9 @@
 ---
 name: ha-wall-dashboard
-description: 'Build and maintain a Home Assistant wall-tablet dashboard: a standalone, themeable vanilla-JS web app served from HA''s own www folder, live over the WebSocket API. Use when someone wants a wall/kiosk/tablet dashboard for Home Assistant, asks to set one up from scratch (a guided wizard discovers their entities, picks panels, theme and layout), or wants to change an existing one — add or move a panel, swap an entity, change the theme, fix a panel showing dashes or stale values, deploy, set up the tablet (Fully Kiosk), or upgrade to a newer starter. Not for Lovelace YAML dashboards.'
-version: 1.1.0
+description: 'Builds and maintains a Home Assistant wall-tablet dashboard: a standalone, themeable vanilla-JS web app served from HA''s www folder and live over the WebSocket API. Use when someone wants a wall, kiosk or tablet dashboard for Home Assistant, wants one set up from scratch (a guided wizard discovers entities, panels, theme and layout), or wants to change one: add or move a panel, swap an entity, change the theme, fix a panel showing dashes or stale values, deploy, set up the tablet (Fully Kiosk), or upgrade the starter. Not for Lovelace YAML dashboards.'
 compatibility: 'Home Assistant 2024.3+ (any install type) with write access to its config/www folder. Node 22+ on the machine running the scripts. Any modern tablet browser; Android + Fully Kiosk Browser recommended.'
+metadata:
+  version: "1.1.0"
 ---
 
 # Home Assistant wall dashboard
@@ -20,10 +21,11 @@ Every gotcha in [references/gotchas.md](references/gotchas.md) was learned the h
 ## How it is put together
 
 ```
-<project>/
+PROJECT_DIR/
   dashboard.project.json   name, HA url, deploy target
   DASHBOARD.md             THIS home's notes: hardware, choices, quirks — read it first
-  CLAUDE.md                points future sessions at this skill
+  AGENTS.md                points future sessions at this skill
+  CLAUDE.md                imports AGENTS.md for Claude Code
   www/                     the web app, deployed as-is to config/www/<name>/
     dashboard.config.js    everything home-specific: theme, layout, panels, entities
     config.local.js        the HA token (gitignored, but served — see deploy.md)
@@ -38,20 +40,28 @@ a new kind of panel is the main reason to write code.
 
 ## Scripts (Node 22+, run from anywhere)
 
-`<skill>` below is this skill's directory.
+Paths under `scripts/` are relative to this skill's folder, written `SKILL_DIR/scripts/...`
+below: replace `SKILL_DIR` with that folder's full path. `PROJECT_DIR` is the dashboard project.
+Every script takes `--help`.
 
 | Script | What it does | Writes |
 |---|---|---|
-| `node <skill>/scripts/scaffold.mjs --to <dir> --name wall` | New project from the starter | the project dir |
-| `node <skill>/scripts/scaffold.mjs --to <dir> --upgrade` | Pull in a newer starter; keeps locally edited files | `www/` |
-| `node <skill>/scripts/discover.mjs --project <dir>` | Inventory HA, group entities per panel type | `inventory.json` |
-| `node <skill>/scripts/check-config.mjs --project <dir>` | Every entity exists, every type/icon is known | nothing |
-| `node <skill>/scripts/deploy.mjs --project <dir>` | Copy `www/` to HA and cache-bust it | HA `config/www/<name>/` |
+| `node SKILL_DIR/scripts/scaffold.mjs --to PROJECT_DIR --name wall` | New project from the starter | the project dir |
+| `node SKILL_DIR/scripts/scaffold.mjs --to PROJECT_DIR --upgrade` | Pull in a newer starter; keeps locally edited files | `www/` |
+| `node SKILL_DIR/scripts/discover.mjs --project PROJECT_DIR` | Inventory HA, group entities per panel type | `inventory.json` |
+| `node SKILL_DIR/scripts/check-config.mjs --project PROJECT_DIR` | Every entity exists, every type/icon is known | nothing |
+| `node SKILL_DIR/scripts/deploy.mjs --project PROJECT_DIR` | Copy `www/` to HA and cache-bust it | HA `config/www/<name>/` |
 
 The token comes from `$HA_TOKEN` or the project's `www/config.local.js`, never
 from a command-line flag (shell history). All scripts except `deploy` and
 `scaffold` are read-only against HA, and **nothing in this skill ever changes HA
 configuration** — it only reads states and calls services when the user taps.
+
+| Other files | What |
+|---|---|
+| `assets/starter/` | The web app `scaffold.mjs` copies into `www/` (and compares against on `--upgrade`) |
+| `assets/templates/` | `AGENTS.md`, `CLAUDE.md`, `DASHBOARD.md` and `gitignore`, written into a new project |
+| `scripts/lib/ha.mjs` | Shared helpers for the scripts (connection, token, WebSocket); not run directly |
 
 ## Load what the task needs
 

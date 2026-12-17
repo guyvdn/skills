@@ -1,7 +1,10 @@
 # Remote access & agent sessions
 
-Part of the [ubuntu-home-server](../SKILL.md) skill. Placeholders (`<USER>`, `<SERVER_IP>`, …) are
-listed there; the real values are in the private global `CLAUDE.md`.
+Part of the [ubuntu-home-server](../SKILL.md) skill. Placeholders (`USER`, `SERVER_IP`, …) are
+listed there; the real values are in the private instructions file.
+
+- [Reaching the apps from outside the LAN (Tailscale)](#reaching-the-apps-from-outside-the-lan-tailscale)
+  - [Coding-agent sessions from the phone (T3 Code + Claude Code)](#coding-agent-sessions-from-the-phone-t3-code--claude-code)
 
 Tailscale instead of port forwarding, Tailscale Serve for HTTPS per app, and T3 Code +
 Claude Code sessions run on the box from the phone.
@@ -21,7 +24,7 @@ curl -fsSL https://pkgs.tailscale.com/stable/ubuntu/$VERSION_CODENAME.noarmor.gp
 curl -fsSL https://pkgs.tailscale.com/stable/ubuntu/$VERSION_CODENAME.tailscale-keyring.list \
   | sudo tee /etc/apt/sources.list.d/tailscale.list
 sudo apt-get update && sudo apt-get install -y tailscale
-sudo tailscale up --hostname=<name> --timeout=8s   # prints a login URL, then times out
+sudo tailscale up --hostname=NAME --timeout=8s   # prints a login URL, then times out
 sudo tailscale status                              # shows the same URL until someone approves
 ```
 
@@ -36,7 +39,7 @@ sudo tailscale status                              # shows the same URL until so
   "Allowed origins".
 - **On the phone:** install the app with the same account and accept the VPN prompt. Only
   tailnet traffic goes through it (no exit node), so the rest of the phone's traffic is
-  unchanged. With MagicDNS, `http://<name>:<port>` works. Test with WiFi off.
+  unchanged. With MagicDNS, `http://NAME:PORT` works. Test with WiFi off.
 - Apps need no change. Docker's published ports listen on all interfaces, the tailnet one
   included.
 
@@ -56,13 +59,15 @@ it lets the phone start and follow agent sessions while the dev PC is off.
   sudo -iu claude bash -c 'curl -fsSL https://t3.codes/install.sh | sh'
   ```
   Auto mode refuses to create the user or pipe installers to a shell on Claude's behalf.
-  Put these lines in a script, copy it over and have the human run it with `!`.
+  Put these lines in a script, copy it over and have the human run it: with the `!` prefix in
+  the interactive Claude Code CLI (it exists only there), otherwise in their own terminal.
+  Both are vendor install scripts that always fetch the latest release and cannot be pinned.
 - **Claude login needs a TTY.** The human runs, in their own terminal,
-  `ssh -t <admin>@<server> "sudo -iu claude /home/claude/.local/bin/claude"`. Give the full
+  `ssh -t ADMIN_USER@SERVER_IP "sudo -iu claude /home/claude/.local/bin/claude"`. Give the full
   path: `~` would expand to the admin's home before sudo runs. Check afterwards with
   `claude -p "reply with just OK"`.
 - **Service:** run `t3 service install` as the user, with
-  `XDG_RUNTIME_DIR=/run/user/<uid>` and `DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/<uid>/bus`,
+  `XDG_RUNTIME_DIR=/run/user/UID` and `DBUS_SESSION_BUS_ADDRESS=unix:path=/run/user/UID/bus`,
   because `sudo -iu` doesn't set them. It creates a systemd *user* unit `t3code.service` on
   127.0.0.1:3773.
 - **Publish it tailnet-only, as root:** `sudo tailscale serve --bg --https=443
@@ -70,7 +75,7 @@ it lets the phone start and follow agent sessions while the dev PC is off.
   That way the agent user doesn't need to be a Tailscale operator. `tailscale serve status`
   must say "(tailnet only)", which means Funnel is off.
 - **More apps on the same name get their own HTTPS port**, e.g.
-  `sudo tailscale serve --bg --https=8443 http://127.0.0.1:<app-port>`. Not a path such as
+  `sudo tailscale serve --bg --https=8443 http://127.0.0.1:APP_PORT`. Not a path such as
   `/app` (most apps aren't built for a URL prefix), and not the app's own port number
   (Docker already binds it on every interface, the tailnet IP included). `--bg` persists in
   tailscaled's state across reboots. A real HTTPS origin is also what lets Chrome on
@@ -88,18 +93,18 @@ it lets the phone start and follow agent sessions while the dev PC is off.
   `~/.local/share/claude` (~570 MB of binaries that grow with every update), and once
   projects are cloned, `**/node_modules`, `**/.next`, a per-user Node under `~/.local`, and
   the pnpm store. One cloned Next.js project took the home from 0.6 to 1.9 GB, and 40 MB
-  of it was worth keeping. Prove the patterns with `restic backup --dry-run <home>
+  of it was worth keeping. Prove the patterns with `restic backup --dry-run AGENT_HOME
   --exclude …` (`-q` and `-vv` can't be combined). Keep the rest: agent state, `.env`
   files, unpushed work.
 - **T3's "Add to another machine" dialog** clones a local project onto the server and can
   copy git-ignored files along. Pick HTTPS (the token), take only the `.env` file, then
   fix its Windows paths and `chmod 600` it (it arrives 664).
 - **GitHub access:** Claude can't create a token, but it can open the form pre-filled
-  (`https://github.com/settings/personal-access-tokens/new?name=…&target_name=<owner>&expires_in=90&contents=write&pull_requests=write`).
+  (`https://github.com/settings/personal-access-tokens/new?name=…&target_name=OWNER&expires_in=90&contents=write&pull_requests=write`).
   Repository selection can't be pre-filled, so the human picks it. They copy the token
   and Claude sends it from the clipboard straight to the agent user's
   `~/.git-credentials` (600, `credential.helper store`) without printing it:
-  `"https://<user>:$t@github.com" | ssh … 'sudo -u claude sh -c "umask 077; cat > /home/claude/.git-credentials"'`.
+  `$t = (Get-Clipboard).Trim(); "https://GITHUB_USER:$t@github.com" | ssh … 'sudo -u claude sh -c "umask 077; cat > /home/claude/.git-credentials"'`.
   Check the prefix (`github_pat_`) before sending. **PowerShell pipes to native commands
   with CRLF**, so the line ends in `\r`, the host no longer matches `github.com`, and git
   falls back to a prompt ("could not read Username… terminal prompts disabled"). Strip it

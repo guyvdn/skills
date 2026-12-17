@@ -15,7 +15,20 @@
 .PARAMETER Name
   Only write shortcuts for profiles whose display name or folder matches (wildcards allowed).
   Use it after adding one profile, so existing desktop shortcuts are left alone.
+
+.EXAMPLE
+  pwsh -File scripts/New-EdgeProfileShortcuts.ps1 -List
+  Lists the profiles: folder (Default, Profile 1, ...), display name, icon present.
+
+.EXAMPLE
+  pwsh -File scripts/New-EdgeProfileShortcuts.ps1
+  Writes "Edge - NAME.lnk" to the desktop for every profile.
+
+.EXAMPLE
+  pwsh -File scripts/New-EdgeProfileShortcuts.ps1 -Name Work
+  Only the profiles whose display name or folder matches Work.
 #>
+#Requires -Version 7
 [CmdletBinding()]
 param([switch]$List, [string]$Name = '*')
 

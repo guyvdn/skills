@@ -1,7 +1,8 @@
 ---
 name: windows-everything-search
-description: 'Use this skill only when the user explicitly asks why voidtools Everything (the file search app) has become slow, laggy, unresponsive or memory-hungry, or asks to tune, slim down or set up its index on a developer PC — covers Match Path, excluding node_modules/.git/bin/obj and package caches, subst drives indexed twice, and editing Everything.ini without losing the change.'
-version: 1.0.0
+description: 'Makes voidtools Everything fast again on a developer PC: audits and turns off Match Path, excludes node_modules, .git, bin, obj and package caches, stops subst drives being indexed twice, and edits Everything.ini safely, proving the gain by the database size. Use only when the user explicitly asks why Everything (the file search app) is slow, lags while typing, hangs, or uses a lot of CPU or memory, or asks to tune, slim down or set up its index. Not for Windows Search or a generally slow PC (use windows-perf).'
+metadata:
+  version: "1.0.0"
 ---
 
 # Everything (voidtools) search lag
@@ -12,10 +13,18 @@ of build and dependency files, and **Match Path** makes every keystroke scan the
 of every one of them. The process doesn't hang (no Application Hang events). It is busy: each
 search fans out over every core, and the CPU-seconds pile up.
 
-Measured on one machine (2026-10-21): a 3.2 M-entry ReFS Dev Drive had **2.3 M entries
+On one developer PC, a 3.2 M-entry ReFS Dev Drive had **2.3 M entries
 under `node_modules`/`.git`/`bin`/`obj`**, and a further ~0.9 M in package caches redirected
 onto it. The fix took the database from 232 MB to 102 MB and memory from 548 MB to 250 MB,
 and typing was instant again.
+
+Paths under `scripts/` are relative to this skill's folder: run them by full path, or from that folder.
+
+| Script | What it is |
+|---|---|
+| `scripts/Test-EverythingIndex.ps1` | Read-only audit. Run it first. |
+| `scripts/Set-EverythingTuning.ps1` | Applies the fixes; supports `-WhatIf`. |
+| `scripts/EverythingIni.ps1` | Helper library both scripts dot-source (ini read/write, volume lists, package-cache discovery). Do not run it on its own. |
 
 ## Audit first
 
@@ -53,7 +62,7 @@ It closes the client, backs up `Everything.ini` beside itself (`.bak-<timestamp>
 |---|---|
 | `match_path=0` | Name-only search uses the fast path. Typing a `\` still matches the full path (`match_path_when_search_contains_path_separator=1`, the default). `Ctrl+U` toggles it for one search. |
 | Exclude `*\node_modules`, `*\.git`, `*\bin`, `*\obj`, `*\$RECYCLE.BIN` | Folder-name filters, matched on every volume. This is most of the bloat. |
-| Exclude every package cache found | NuGet, npm, pnpm (including stray `<drive>:\.pnpm-store`), pip, uv, vcpkg, Maven, Gradle — resolved from the same variables the `windows-dev-drive` skill sets. Merged with any existing entries. |
+| Exclude every package cache found | NuGet, npm, pnpm (including stray `<drive>:\.pnpm-store`), pip, uv, vcpkg, Maven, Gradle, Cargo (`registry` and `git` only, not `bin`) — resolved from the same variables the `windows-dev-drive` skill sets (`-Dmaven.repo.local=` inside `MAVEN_OPTS` for Maven), plus each tool's default location. Merged with any existing entries. |
 | Stop indexing a subst drive covered by its parent | It shares the volume GUID and is indexed and journal-monitored twice. Only when the whole-volume entry has **no include-only** list and both GUIDs are present. Otherwise the subst may be the only thing indexing those files, and it is left alone. |
 
 After that it restarts Everything, waits for the rebuild CPU to settle, exits once more so the

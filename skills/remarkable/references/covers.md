@@ -1,13 +1,21 @@
 # Cover pages
 
+- [The design, and what was cut to get there](#the-design-and-what-was-cut-to-get-there)
+- [The emoji, in greyscale](#the-emoji-in-greyscale)
+- [The numbers](#the-numbers)
+- [Why the title is drawn as shapes, not text](#why-the-title-is-drawn-as-shapes-not-text)
+- [Installing it](#installing-it)
+- [The drawn-icon route, kept but not preferred](#the-drawn-icon-route-kept-but-not-preferred)
+- [The open design question](#the-open-design-question)
+
 A notebook's first page is its thumbnail in the library. A ruled page makes every
 notebook look like every other notebook; a bold cover makes the right one findable at
 a glance. This is a **navigation** feature, not decoration, and every decision below
 follows from one number: the thumbnail is about **20 mm wide**, which is **118 px**.
 
 ```bash
-python skills/remarkable/scripts/make_template.py \
-    skills/remarkable/templates/cover.json -o out/dev-leads.pdf \
+python scripts/make_template.py \
+    templates/cover.json -o out/dev-leads.pdf \
     --title "Dev leads" --emoji "👥" \
     --template "out/Dev leads.template" --preview out/cover.png
 ```
@@ -143,8 +151,8 @@ out solid.
 A cover is a **template**, installed the normal supported way:
 
 ```powershell
-powershell -File skills/remarkable/scripts/Add-RemarkableCustomTemplate.ps1 `
-    -Template '.\out\Dev leads.template' -Password '<from the device>'
+pwsh -File scripts/Add-RemarkableCustomTemplate.ps1 `
+    -Template '.\out\Dev leads.template' -Password 'DEVICE_PASSWORD'
 ```
 
 Then on the tablet: open the notebook, **page 1**, template picker, pick it. Do not

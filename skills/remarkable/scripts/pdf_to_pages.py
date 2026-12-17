@@ -33,7 +33,7 @@ except ImportError:  # pragma: no cover - older wheels only expose `fitz`
     except ImportError:
         sys.exit(
             "PyMuPDF is required to rasterise the PDF.\n"
-            "  python -m pip install pymupdf\n"
+            "  python -m pip install pymupdf==1.27.2.3\n"
             "It ships as a self-contained wheel -- no Ghostscript or poppler needed."
         )
 

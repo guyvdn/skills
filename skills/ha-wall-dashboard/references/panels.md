@@ -1,5 +1,9 @@
 # Panels and layout
 
+- [The catalogue](#the-catalogue)
+- [Layout](#layout)
+- [A second page](#a-second-page)
+
 Everything here is set in `www/dashboard.config.js`. Every panel accepts:
 
 | Key | Meaning |

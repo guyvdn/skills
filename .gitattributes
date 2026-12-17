@@ -1,0 +1,2 @@
+# Shell scripts run under bash (hooks, Git Bash): keep LF on checkout.
+*.sh text eol=lf

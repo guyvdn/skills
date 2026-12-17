@@ -1,7 +1,8 @@
 ---
 name: windows-display-dimming
-description: 'Use this skill only when the user explicitly asks why a laptop screen dims or brightens by itself, or asks to turn off adaptive/dynamic/automatic brightness on Windows — covers ambient-light adaptive brightness, content-adaptive dimming (Intel DPST, AMD Vari-Bright, CABC), battery-saver dimming, and making the fix survive Windows feature updates.'
-version: 1.0.0
+description: 'Finds and turns off what makes a Windows laptop screen dim or brighten by itself (ambient-light adaptive brightness, content-adaptive dimming such as Intel DPST, AMD Vari-Bright or CABC, and battery-saver dimming), and installs a boot task so the fix survives feature updates. Use only when the user explicitly asks why the screen dims, brightens or shifts contrast on its own, on dark windows or on battery, why it came back after an update, or how to turn off adaptive, dynamic or automatic brightness.'
+metadata:
+  version: "1.0.0"
 ---
 
 # Windows display auto-dimming
@@ -10,7 +11,10 @@ Three unrelated mechanisms dim a laptop panel on their own, and users describe a
 as "dynamic brightness". Identify which one before changing anything — the fix for each is
 in a different place, and the most common one is *not* the setting people reach for first.
 
-**Start with the audit.** Read-only, changes nothing.
+Paths under `scripts/` are relative to this skill's folder: run them by full path, or from that folder.
+
+**Start with the audit.** Read-only, changes nothing. Run it elevated: without admin the GPU
+driver registry values may be unreadable (it warns when not elevated).
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/Test-DisplayDimming.ps1
@@ -44,10 +48,13 @@ Supported UI paths first — they apply immediately and survive driver updates:
   reason "I already turned it off" is wrong.
 - **#3** — Settings → System → Power & battery → Energy saver → *Lower screen brightness*
 
-Then the script, which enforces #1 and #2 and is idempotent:
+Then the script, which enforces #1 and #2 and is idempotent. It **requires** an elevated
+session (`#Requires -RunAsAdministrator`), and so do `-InstallTask` / `-UninstallTask` below:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/Disable-AdaptiveDimming.ps1 -RestartAdapter
+# from an unelevated agent shell: Windows sudo (11 24H2+, Settings > System > Advanced), one UAC prompt
+sudo powershell -NoProfile -ExecutionPolicy Bypass -File "FULL_PATH\scripts\Disable-AdaptiveDimming.ps1" -RestartAdapter
 ```
 
 ### The registry values
@@ -88,7 +95,7 @@ Confirm the timing before blaming anything else:
 Get-ChildItem C:\Windows\Panther\setupact.log | Select-Object LastWriteTime
 (Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\Windows NT\CurrentVersion').InstallDate  # unix seconds
 
-# when the driver package was staged
+# when the driver package was staged (iigd* = Intel graphics)
 Get-ChildItem C:\Windows\System32\DriverStore\FileRepository -Filter 'iigd*' -Directory |
     Select-Object Name, CreationTime
 
@@ -100,6 +107,9 @@ Get-ItemProperty 'HKLM:\SOFTWARE\Microsoft\WindowsSelfHost\Applicability' |
 Note that a feature update often keeps the **same driver version** while still resetting
 the values, so comparing version numbers will not reveal it — compare DriverStore folder
 `CreationTime` instead.
+
+`iigd*` matches Intel only; for another GPU, filter on the *Original Name* that
+`pnputil /enum-drivers /class Display` lists (the `FileRepository` folder names start with it).
 
 Install the self-healing task:
 
@@ -139,5 +149,3 @@ boot is easy to miss.
 - Vendor power utilities (HP Power Manager, Lenovo Vantage, Dell Power Manager) layer their
   own profiles on top and can re-enable dimming when the user switches profile. If the
   setting reverts without an OS update, look there.
-- `$matches` is a PowerShell automatic variable populated by `-match`. Do not use it as a
-  local flag name in a scope that also uses `-match`.

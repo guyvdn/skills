@@ -9,7 +9,7 @@ Startup Apps only controls the `Run` keys and the Startup folder. If the app sti
 something else launches it — usually a vendor service or watchdog. Ask the process tree:
 
 ```powershell
-Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -match '<Vendor>' } | ForEach-Object {
+Get-CimInstance Win32_Process | Where-Object { $_.ExecutablePath -match 'VENDOR' } | ForEach-Object {
   $p = Get-CimInstance Win32_Process -Filter "ProcessId=$($_.ParentProcessId)"
   [pscustomobject]@{ Name = $_.Name; Pid = $_.ProcessId; Parent = "$($p.Name) ($($_.ParentProcessId))" }
 } | Format-Table -AutoSize
@@ -28,12 +28,12 @@ configured to restart on failure.
 
 A start/stop script with one `sudo` call per action gives one UAC prompt per use. Put the
 script in `$HOME\bin`. Add two Start-menu shortcuts that run `pwsh -NoProfile -WindowStyle
-Minimized -ExecutionPolicy Bypass -File <script> [-Stop]`, with the vendor exe as the icon.
+Minimized -ExecutionPolicy Bypass -File SCRIPT_PATH [-Stop]`, with the vendor exe as the icon.
 Start the GUI **unelevated** after the services are up.
 
 ## Check Point Endpoint Security VPN
 
-Symptom: the tray app keeps starting, and a smart-card / Belgian eID PIN prompt appears
+Symptom: the tray app keeps starting, and a smart-card (eID) PIN prompt appears
 at every boot.
 
 | Component | Role |

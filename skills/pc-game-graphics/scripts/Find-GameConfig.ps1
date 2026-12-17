@@ -9,7 +9,8 @@
       - the shipping exe and a guess at the engine (Unreal / Unity / other)
       - upscaler and frame-generation DLLs with their versions
       - config files under the usual per-user locations
-      - GPUs, monitor model and the modes the monitor's EDID lists
+      - GPUs, each monitor's model and connection type, and the refresh rates
+        Windows offers it (not the EDID list, which misses high-refresh modes)
       - whether the game is running (it rewrites its config on exit)
 
 .PARAMETER Name

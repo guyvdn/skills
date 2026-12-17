@@ -1,7 +1,7 @@
 # Monitoring
 
-Part of the [ubuntu-home-server](../SKILL.md) skill. Placeholders (`<USER>`, `<SERVER_IP>`, …) are
-listed there; the real values are in the private global `CLAUDE.md`.
+Part of the [ubuntu-home-server](../SKILL.md) skill. Placeholders (`USER`, `SERVER_IP`, …) are
+listed there; the real values are in the private instructions file.
 
 Beszel as the dashboard on the box, Glances as the feed into Home Assistant.
 
@@ -9,7 +9,8 @@ Beszel as the dashboard on the box, Glances as the feed into Home Assistant.
 
 Hub and agent run as binaries under systemd on the same box. The binary agent sees
 temperatures, battery and GPUs better than the Docker one. Download each install script,
-then run it:
+then run it. These are Beszel's own install scripts: they always install the latest release
+and cannot be pinned, so read them before running.
 
 ```bash
 curl -fsSL https://get.beszel.dev/hub -o install-hub.sh && sudo sh install-hub.sh -p 8090 --auto-update
@@ -20,7 +21,7 @@ sudo sh install-agent.sh -k "$PUB" -p 45876 --auto-update true </dev/null
 
 Beszel isn't apt-managed, so unattended-upgrades never touches it. `--auto-update` (on
 the hub script, `--auto-update` with no value) adds a daily `beszel-*-update.timer` that runs
-`<binary> update`. If you installed without it, create the same `.service`/`.timer` pair
+`BINARY update`. If you installed without it, create the same `.service`/`.timer` pair
 by hand: `OnCalendar=daily`, `RandomizedDelaySec=4h`, `Persistent=true`.
 
 The agent script grants `DeviceAllow` for `/dev/nvidia*` automatically (so install the
@@ -47,14 +48,14 @@ That drop-in alone isn't enough:
   `disk`. Don't test with a plain `sudo -u beszel smartctl`: it lacks `CAP_SYS_ADMIN` and
   fails even when the service works. Check the hub's `smart_devices` table instead.
 
-The human creates their own account at `http://<SERVER_IP>:8090` and adds a system with host
+The human creates their own account at `http://SERVER_IP:8090` and adds a system with host
 `localhost` and port `45876`. The agent's "invalid HUB_URL" warning is harmless in this
 mode, because the hub connects to the agent over SSH.
 
 For remote monitoring, publish the hub on its own Tailscale Serve port (see "More apps on
 the same name" in [remote-access.md](remote-access.md)), e.g. `sudo tailscale serve --bg --https=8444
 http://127.0.0.1:8090`. The hub binds `0.0.0.0`, so its own port 8090 is taken on the
-tailnet IP too and plain `http://<tailnet-name>:8090` already works; the Serve port adds
+tailnet IP too and plain `http://TAILNET_NAME:8090` already works; the Serve port adds
 HTTPS, which lets the phone install the dashboard as an app. Check `/api/health` through it.
 
 ## Glances → Home Assistant
@@ -69,11 +70,11 @@ sudo mkdir -p /etc/systemd/system/glances.service.d
 printf '[Service]\nExecStart=\nExecStart=/usr/bin/glances -w --disable-webui -B 0.0.0.0 -p 61208\nRestart=on-failure\n' \
   | sudo tee /etc/systemd/system/glances.service.d/api.conf
 sudo systemctl daemon-reload && sudo systemctl restart glances
-curl -s http://<SERVER_IP>:61208/api/4/pluginslist     # gpu, sensors, containers listed?
+curl -s http://SERVER_IP:61208/api/4/pluginslist     # gpu, sensors, containers listed?
 ```
 
 Then add the integration in HA: Settings → Devices & services → Glances, with host
-`<SERVER_IP>` and port `61208`. Or use the REST config flow:
+`SERVER_IP` and port `61208`. Or use the REST config flow:
 `POST /api/config/config_entries/flow {"handler":"glances"}`, then post `host`, `port`, `ssl`
 and `verify_ssl` to the flow. You get sensors for CPU, memory, disk, every temperature, fan,
 battery, the NVIDIA GPU (via `python3-pynvml`) and, once Docker runs, three Docker totals.
@@ -93,7 +94,7 @@ What to expect after setup:
   the box's hostname and rename those entities (WS `config/entity_registry/update` with
   `new_entity_id`). Glances entities use `has_entity_name`, so everything added later already
   gets IDs based on the hostname.
-- **Docker adds churn to network sensors.** Every bridge (`br-<id>`) and container interface
-  (`veth<id>`) becomes an RX/TX sensor pair. The `veth` name changes each time a container is
+- **Docker adds churn to network sensors.** Every bridge (`br-ID`) and container interface
+  (`vethID`) becomes an RX/TX sensor pair. The `veth` name changes each time a container is
   recreated, so each redeploy leaves those sensors `unavailable`. Delete or ignore them, or hide
   the interfaces in Glances' config.

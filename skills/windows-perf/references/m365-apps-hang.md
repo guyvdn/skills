@@ -18,7 +18,7 @@ with no error on screen.
 
 - **Don't time `curl -o NUL` with `Measure-Command`.** It reported 3 Gbit/s over WiFi
   because the transfer ended early. Let curl report the result itself:
-  `curl.exe -s -o NUL -w "http=%{http_code} bytes=%{size_download} speed=%{speed_download}" <url>`.
+  `curl.exe -s -o NUL -w "http=%{http_code} bytes=%{size_download} speed=%{speed_download}" TEST_FILE_URL`.
 - **One slow run is not congestion.** Repeat about 5 times while pinging a public IP. A
   steady speed and ping under load within a few ms of idle mean the line is fine. In
   the observed case a single 35 Mbit/s dip sat between 150–200 Mbit/s runs.

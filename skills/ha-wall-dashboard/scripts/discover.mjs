@@ -11,10 +11,11 @@
 import { writeFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
-import { resolveConnection, wsSession, restGet, fail } from './lib/ha.mjs';
+import { resolveConnection, wsSession, restGet, fail, printUsage } from './lib/ha.mjs';
 
 const { values: args } = parseArgs({
   options: {
+    help: { type: 'boolean', short: 'h', default: false },
     project: { type: 'string', default: '.' },
     url: { type: 'string' },
     out: { type: 'string' },
@@ -22,6 +23,7 @@ const { values: args } = parseArgs({
     quiet: { type: 'boolean', default: false },
   },
 });
+if (args.help) printUsage(import.meta.url);
 
 const { haUrl, token } = resolveConnection({ url: args.url, project: args.project });
 let ha;

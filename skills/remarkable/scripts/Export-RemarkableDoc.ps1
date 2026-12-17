@@ -68,7 +68,7 @@ function Get-RmapiExe {
     if ($cmd) { return $cmd.Source }
     $goBin = Join-Path ([Environment]::GetFolderPath('UserProfile')) 'go\bin\rmapi.exe'
     if (Test-Path $goBin) { return $goBin }
-    throw 'rmapi not found. Install with: go install github.com/ddvk/rmapi@latest'
+    throw 'rmapi not found. Install with: go install github.com/ddvk/rmapi@v0.0.35'
 }
 
 $useUsb = switch ($Transport) {
@@ -77,7 +77,7 @@ $useUsb = switch ($Transport) {
     default { Test-UsbTransport }
 }
 
-# Notebook titles are free text and routinely contain '/' ("DP3/GHC Sync",
+# Notebook titles are free text and routinely contain '/' ("Team A/B Sync",
 # "UI/UX"), ':' and '?'. None of those survive as a Windows filename.
 function ConvertTo-SafeFileName {
     param([string] $Text)

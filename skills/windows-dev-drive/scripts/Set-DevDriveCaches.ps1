@@ -17,7 +17,8 @@
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File scripts/Set-DevDriveCaches.ps1 -DriveLetter D -WhatIf
 .EXAMPLE
-    powershell -ExecutionPolicy Bypass -File scripts/Set-DevDriveCaches.ps1 -DriveLetter D -Caches NuGet,Npm -Move
+    # -Caches is an array: -File would pass "NuGet,Npm" as one string, so use -Command
+    powershell -ExecutionPolicy Bypass -Command "& './scripts/Set-DevDriveCaches.ps1' -DriveLetter D -Caches NuGet,Npm -Move"
 #>
 #Requires -Version 5.1
 # PositionalBinding = $false: every argument must be named. Without it,

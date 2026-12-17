@@ -57,7 +57,7 @@ test a script change under `powershell`, not `pwsh`.
 `| Select -Last 40` the agent-browser daemon outlives the script and keeps the
 pipe open, so the tool call hangs long after the result is in, and because
 `Select -Last` buffers, it looks stuck at "Walking every slide". Use
-`Start-Process ... -RedirectStandardOutput <file>`, wait on the process, then
+`Start-Process ... -RedirectStandardOutput out.txt`, wait on the process, then
 read the file.
 
 **C# keywords newer than the tokenizer render as plain identifiers.** `union`,

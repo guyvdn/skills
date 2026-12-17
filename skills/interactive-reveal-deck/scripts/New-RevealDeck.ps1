@@ -196,8 +196,8 @@ Write-Host '  ?  keyboard help     /  jump to a slide     B  run demo     S  spe
 
 Push-Location `$deck
 try {
-    if (`$NoBrowser) { npx http-server . -p `$Port -c-1 }
-    else { npx http-server . -p `$Port -c-1 -o /index.html }
+    if (`$NoBrowser) { npx http-server@14.1.1 . -p `$Port -c-1 }
+    else { npx http-server@14.1.1 . -p `$Port -c-1 -o /index.html }
 } finally { Pop-Location }
 "@ | Set-Content -Path $startPath -Encoding UTF8
 

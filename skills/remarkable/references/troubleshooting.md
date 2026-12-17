@@ -1,5 +1,19 @@
 # The tablet is plugged in but unreachable
 
+- [Read the error, it names the cause](#read-the-error-it-names-the-cause)
+- [1. Is the USB network device there at all?](#1-is-the-usb-network-device-there-at-all)
+- [2. A VPN steals the tablet's subnet](#2-a-vpn-steals-the-tablets-subnet)
+- [3. The web interface toggle is off](#3-the-web-interface-toggle-is-off)
+- [4. A proxy is intercepting the request](#4-a-proxy-is-intercepting-the-request)
+- [5. Still nothing](#5-still-nothing)
+- [`pdf_to_pages.py` exits asking for PyMuPDF](#pdf_to_pagespy-exits-asking-for-pymupdf)
+- [`MuPDF error: syntax error: cannot find ExtGState resource 'GSa'`](#mupdf-error-syntax-error-cannot-find-extgstate-resource-gsa)
+- [Titles come back as `Analyseâ€“Dev` / accents are mangled](#titles-come-back-as-analyseâdev--accents-are-mangled)
+- [A notebook renders as an unreadable sliver](#a-notebook-renders-as-an-unreadable-sliver)
+- [The export refuses because the name is ambiguous](#the-export-refuses-because-the-name-is-ambiguous)
+- [Rendering is taking minutes](#rendering-is-taking-minutes)
+- [rmapi worked yesterday, fails today](#rmapi-worked-yesterday-fails-today)
+
 Work down this list. The order matters — each step distinguishes a different cause, and
 the two most common ones (a VPN, and the toggle being off) produce *different* errors
 that are easy to confuse.
@@ -77,7 +91,7 @@ falls back to `curl.exe` (shipped with Windows 10+). It **probes once** and cach
 the answer: a per-request retry would burn the full timeout on every folder of a
 recursive walk, turning a 6-second listing into minutes.
 
-Verified with AnyConnect connected and owning the route: a 96-entry tree walk, a
+Verified with a corporate VPN client connected and owning the route: a 96-entry tree walk, a
 notebook export and an upload all succeeded, unattended.
 
 ### Fallbacks, if that somehow fails
@@ -86,8 +100,8 @@ notebook export and an upload all succeeded, unattended.
   elevated shell; `ActiveStore` keeps it non-persistent:
 
   ```powershell
-  # <ifIndex> is the NDIS adapter's ifIndex from §1
-  New-NetRoute -DestinationPrefix 10.11.99.1/32 -InterfaceIndex <ifIndex> `
+  $ifIndex = (Get-NetAdapter | Where-Object InterfaceDescription -match 'NDIS|RNDIS').ifIndex   # the adapter from §1
+  New-NetRoute -DestinationPrefix 10.11.99.1/32 -InterfaceIndex $ifIndex `
                -NextHop 0.0.0.0 -RouteMetric 1 -PolicyStore ActiveStore
   ```
 
@@ -125,7 +139,7 @@ rather than device-rendered.
 ## `pdf_to_pages.py` exits asking for PyMuPDF
 
 ```bash
-python -m pip install pymupdf
+python -m pip install pymupdf==1.27.2.3
 ```
 
 It is a self-contained wheel — no Ghostscript, poppler, or ImageMagick needed. This is
@@ -146,8 +160,8 @@ calling the endpoint yourself, do the same rather than trusting the header.
 
 ## A notebook renders as an unreadable sliver
 
-That is an **extended page**, not bad handwriting — see the extended-pages section
-in `SKILL.md`. `pdf_to_pages.py` slices them; if you rendered the PDF some other
+That is an **extended page**, not bad handwriting — see
+[rasterising.md](rasterising.md). `pdf_to_pages.py` slices them; if you rendered the PDF some other
 way, check the aspect ratio before concluding the ink is illegible.
 
 ## The export refuses because the name is ambiguous

@@ -1,5 +1,9 @@
 # The two transports
 
+- [USB web interface — preferred](#usb-web-interface--preferred)
+- [Cloud via rmapi — fallback](#cloud-via-rmapi--fallback)
+- [Third transport: a folder of exports](#third-transport-a-folder-of-exports)
+
 ## USB web interface — preferred
 
 A small HTTP server the tablet itself runs, on a link-local USB network. No auth, no
@@ -56,7 +60,7 @@ happen to contain an accent, a dash, or a quote.
 
 ### Names are free text — sanitise before they become filenames
 
-Notebook titles routinely contain characters Windows cannot store: `DP3/GHC Sync`
+Notebook titles routinely contain characters Windows cannot store: `Team A/B Sync`
 and `UI/UX` both appeared in a single real folder. Map the invalid set to `-`
 before writing anything to disk, and keep the original title in the document's
 own front matter so nothing is lost.
@@ -85,7 +89,7 @@ cloud sync to be populated at all.
 ### Setup, once
 
 ```powershell
-go install github.com/ddvk/rmapi@latest    # lands in %USERPROFILE%\go\bin
+go install github.com/ddvk/rmapi@v0.0.35    # lands in %USERPROFILE%\go\bin
 ```
 
 `ddvk/rmapi` is the maintained community fork; the original `juruen/rmapi` is archived.

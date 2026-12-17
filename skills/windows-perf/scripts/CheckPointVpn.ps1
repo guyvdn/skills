@@ -1,13 +1,23 @@
 <#
-  On-demand Check Point Endpoint Security VPN.
-  Assumes the services TracSrvWrapper (VPN) and EPWD (watchdog) are set to Manual, so
-  nothing starts at boot (and no smart-card / eID prompt). This starts or stops them.
+.SYNOPSIS
+    Starts or stops Check Point Endpoint Security VPN on demand.
+.DESCRIPTION
+    Assumes the services TracSrvWrapper (VPN) and EPWD (watchdog) are set to Manual, so
+    nothing starts at boot (and no smart-card / eID prompt). This starts or stops them.
+    Each run raises one UAC prompt.
 
-    CheckPointVpn.ps1          start services + tray GUI   (one UAC prompt)
-    CheckPointVpn.ps1 -Stop    stop services, close GUI    (one UAC prompt)
-
-  Needs Windows sudo (Settings > System > Advanced, mode "Input closed").
-  See references/on-demand-apps.md in the windows-perf skill.
+    Needs Windows sudo (Settings > System > Advanced, mode "Input closed").
+    See references/on-demand-apps.md in the windows-perf skill.
+.PARAMETER Stop
+    Stop the services (watchdog first) and close the tray GUI, instead of starting them.
+.PARAMETER Gui
+    Path to the tray app, TrGUI.exe, started unelevated if the watchdog does not launch it.
+.EXAMPLE
+    CheckPointVpn.ps1
+    Starts the services and the tray GUI.
+.EXAMPLE
+    CheckPointVpn.ps1 -Stop
+    Stops the services and closes the GUI.
 #>
 param(
     [switch]$Stop,

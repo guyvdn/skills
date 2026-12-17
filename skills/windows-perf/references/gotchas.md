@@ -38,14 +38,7 @@ produce a wrong reading or a wrong conclusion.
   launches — observed reappearing within hours of removal. The script is idempotent
   precisely because it is worth re-running; treat these entries as recurring, not
   fixed once.
-- Audio APO services (`SNAPOService`) are safe to disable even when using Bluetooth —
-  APO only affects the laptop's built-in audio pipeline.
-- To re-enable a service: `Set-Service -Name <name> -StartupType Automatic; Start-Service <name>`
-- To identify which service is inside a high-CPU `svchost`: `tasklist /svc /fi "pid eq <pid>"`
-- Intel Analytics is resolved automatically by DisplayName pattern — no manual action
-  needed if the service is not present on a given machine.
-- Both `HKCU` and `HKLM` startup entries are checked. `HKLM` writes are allowed because
-  the script already enforces admin elevation.
+- To identify which service is inside a high-CPU `svchost`: `tasklist /svc /fi "pid eq 12345"`
 - Perf-counter process names are **not** PIDs and collide: `chrome#13` is an arbitrary
   instance index that can change between samples. Join on `IDProcess` when you need to
   follow one process across samples.

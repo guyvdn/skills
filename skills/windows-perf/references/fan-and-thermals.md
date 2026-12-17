@@ -2,6 +2,12 @@
 
 Part of the [windows-perf](../SKILL.md) skill.
 
+## Contents
+
+- [The fan never stops but no process looks guilty](#the-fan-never-stops-but-no-process-looks-guilty)
+  - [An idle container VM is the most common sustained-load culprit](#an-idle-container-vm-is-the-most-common-sustained-load-culprit)
+  - [Disabling turbo when light load holds high clocks](#disabling-turbo-when-light-load-holds-high-clocks)
+
 ## The fan never stops but no process looks guilty
 
 There are **two different causes** here, and they need different fixes. Establish
@@ -100,7 +106,7 @@ rdctl set --kubernetes.enabled=false
 it rather than assuming the change broke Docker. For Docker Desktop the equivalent is
 Settings > Kubernetes > uncheck **Enable Kubernetes**.
 
-Measured effect on a 16-core laptop with an empty 223-day-old k3s cluster:
+Measured effect on a 16-core laptop with an empty, months-old k3s cluster:
 
 | | before | after |
 |---|---|---|

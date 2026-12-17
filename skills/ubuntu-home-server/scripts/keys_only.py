@@ -1,6 +1,6 @@
 """Switch the box to key-only SSH with passwordless sudo, using a dedicated key.
 
-    python keys_only.py <SERVER_IP> <USER> --bootstrap-key ~/.ssh/<OLD_KEY> [--key ~/.ssh/<NEW_KEY>]
+    python keys_only.py SERVER_IP USER --bootstrap-key ~/.ssh/OLD_KEY [--key ~/.ssh/NEW_KEY]
 
 Copy the sudo password to the clipboard first, then type or recall the command;
 pasting the command overwrites the clipboard. The password stays in memory.
@@ -45,7 +45,7 @@ ap = argparse.ArgumentParser()
 ap.add_argument("host")
 ap.add_argument("user")
 ap.add_argument("--bootstrap-key", required=True, help="key that logs in today; removed at the end")
-ap.add_argument("--key", help="dedicated key to create/use (default ~/.ssh/<host>_ed25519)")
+ap.add_argument("--key", help="dedicated key to create/use (default ~/.ssh/HOST_ed25519)")
 a = ap.parse_args()
 old = os.path.expanduser(a.bootstrap_key)
 new = os.path.expanduser(a.key or f"~/.ssh/{a.host.replace('.', '_')}_ed25519")

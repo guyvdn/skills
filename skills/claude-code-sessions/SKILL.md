@@ -1,8 +1,9 @@
 ---
 name: claude-code-sessions
-description: 'Identify the Claude Code sessions running on this machine — map each one''s friendly name to its session id, working directory and pid. Use when the user asks which session this is, what their session id is, which other Claude sessions are running, or wants one session told something / handed work ("tell the other session", "inform the session in D:\foo"); when a user supplies a session UUID that ListAgents does not show; and before resuming or attaching to a session by id. NOT for finding a past conversation by topic, branch or PR — that is a transcript search, not this registry.'
-version: 1.0.0
+description: 'Maps the Claude Code sessions running on this machine: each one''s friendly name to its session id, working directory and pid. Use when the user asks which session this is, what the session id is, which other Claude sessions are running, or wants another session told something or handed work ("tell the other session", "inform the session in D:\foo"); when a user supplies a session UUID that ListAgents does not show; and before resuming or attaching to a session by id. Not for finding a past conversation by topic, branch or PR, which is a transcript search.'
 compatibility: 'Windows, PowerShell 5.1+ or PowerShell 7+. Reads only the local session registry, so it sees no cloud or Remote Control sessions.'
+metadata:
+  version: "1.0.0"
 ---
 
 # Claude Code sessions on this machine
@@ -31,15 +32,18 @@ the session's **friendly name**, `sessionId`, `cwd`, `kind`, `pid`, `startedAt` 
 
 ## Run it
 
+Paths under `scripts/` are relative to this skill's folder: run them by full path, or from that
+folder.
+
 ```powershell
 # live sessions, as a table
-powershell -ExecutionPolicy Bypass -File skills/claude-code-sessions/scripts/Get-ClaudeSessions.ps1
+powershell -ExecutionPolicy Bypass -File scripts/Get-ClaudeSessions.ps1
 
 # structured, for an agent or a script
-powershell -ExecutionPolicy Bypass -File skills/claude-code-sessions/scripts/Get-ClaudeSessions.ps1 -Json
+powershell -ExecutionPolicy Bypass -File scripts/Get-ClaudeSessions.ps1 -Json
 
 # include crashed sessions that left a registry file behind
-powershell -ExecutionPolicy Bypass -File skills/claude-code-sessions/scripts/Get-ClaudeSessions.ps1 -IncludeStale
+powershell -ExecutionPolicy Bypass -File scripts/Get-ClaudeSessions.ps1 -IncludeStale
 ```
 
 Output:
@@ -52,6 +56,7 @@ webapp-f0   7ab29e51-6c04-4d8e-b3f2-5e8a1c7d9042 D:\work\webapp    interactive 2
 ```
 
 `IsHere` marks the row whose `cwd` is the current directory — usually the session you are in.
+When the script runs from another directory, pass the session's own folder with `-Cwd`.
 
 ## Gotchas
 
@@ -83,15 +88,16 @@ webapp-f0   7ab29e51-6c04-4d8e-b3f2-5e8a1c7d9042 D:\work\webapp    interactive 2
 
 ## Related lookups
 
-Once you have a session id:
+Once you have a session id (`SESSION_ID` below):
 
 ```powershell
 # resume it
-claude --resume <sessionId>
+claude --resume SESSION_ID
 
-# its transcript - <slug> is the cwd with every non-alphanumeric character replaced by '-',
+# its transcript - SLUG is the cwd with every non-alphanumeric character replaced by '-',
 # e.g. D:\work\infra -> D--work-infra
-Get-ChildItem "$env:USERPROFILE\.claude\projects\<slug>\<sessionId>.jsonl"
+$config = if ($env:CLAUDE_CONFIG_DIR) { $env:CLAUDE_CONFIG_DIR } else { Join-Path $HOME '.claude' }
+Get-ChildItem (Join-Path $config 'projects\SLUG\SESSION_ID.jsonl')
 ```
 
 `claude agents` lists background sessions, which is a different set from this registry.

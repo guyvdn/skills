@@ -34,7 +34,7 @@ except ImportError:  # pragma: no cover
     try:
         import fitz as pymupdf
     except ImportError:
-        sys.exit("PyMuPDF is required.\n  python -m pip install pymupdf")
+        sys.exit("PyMuPDF is required.\n  python -m pip install pymupdf==1.27.2.3")
 
 # --- device geometry ---------------------------------------------------------
 # Measured from PDFs the tablet itself exported, not derived from pixel specs.

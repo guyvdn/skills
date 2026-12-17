@@ -82,3 +82,15 @@ export function fail(message) {
   console.error(`error: ${message}`);
   process.exit(1);
 }
+
+// --help: print the calling script's leading // comment block (its usage notes).
+export function printUsage(scriptUrl) {
+  const lines = readFileSync(new URL(scriptUrl), 'utf8').split('\n');
+  const out = [];
+  for (const line of lines.slice(lines[0].startsWith('#!') ? 1 : 0)) {
+    if (!line.startsWith('//')) break;
+    out.push(line.replace(/^\/\/ ?/, ''));
+  }
+  console.log(out.join('\n'));
+  process.exit(0);
+}

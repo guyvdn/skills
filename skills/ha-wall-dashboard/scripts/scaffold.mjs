@@ -8,7 +8,8 @@
 // Project layout:
 //   <dir>/dashboard.project.json   name, HA url, deploy target
 //   <dir>/DASHBOARD.md             the home's notes: choices, quirks, decisions
-//   <dir>/CLAUDE.md                tells future agent sessions to load this skill
+//   <dir>/AGENTS.md                tells future agent sessions to load this skill
+//   <dir>/CLAUDE.md                imports AGENTS.md for Claude Code
 //   <dir>/www/                     the web app; deployed to HA config/www/<name>
 //   <dir>/www/.starter-manifest.json  hashes of starter files as copied
 //
@@ -21,10 +22,11 @@ import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, statSync, wri
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseArgs } from 'node:util';
-import { fail, normalizeShare } from './lib/ha.mjs';
+import { fail, normalizeShare, printUsage } from './lib/ha.mjs';
 
 const { values: args } = parseArgs({
   options: {
+    help: { type: 'boolean', short: 'h', default: false },
     to: { type: 'string' },
     name: { type: 'string', default: 'wall' },
     'ha-url': { type: 'string' },
@@ -33,6 +35,7 @@ const { values: args } = parseArgs({
     force: { type: 'boolean', default: false },
   },
 });
+if (args.help) printUsage(import.meta.url);
 if (!args.to) fail('Pass --to <project directory>.');
 if (!/^[a-z0-9][a-z0-9-]*$/.test(args.name)) fail('--name must be lowercase letters, digits and dashes (it becomes the URL /local/<name>/).');
 
@@ -77,7 +80,7 @@ if (!args.upgrade) {
   writeFileSync(manifestPath, JSON.stringify(manifest, null, 2));
 
   const fill = (s) => s.replaceAll('{{NAME}}', args.name).replaceAll('{{DATE}}', new Date().toISOString().slice(0, 10));
-  for (const [tpl, target] of [['DASHBOARD.md', 'DASHBOARD.md'], ['CLAUDE.md', 'CLAUDE.md'], ['gitignore', '.gitignore']]) {
+  for (const [tpl, target] of [['DASHBOARD.md', 'DASHBOARD.md'], ['AGENTS.md', 'AGENTS.md'], ['CLAUDE.md', 'CLAUDE.md'], ['gitignore', '.gitignore']]) {
     const dest = join(project, target);
     if (!existsSync(dest)) writeFileSync(dest, fill(readFileSync(join(templates, tpl), 'utf8')));
   }

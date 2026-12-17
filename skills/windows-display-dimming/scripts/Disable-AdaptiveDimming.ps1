@@ -124,6 +124,8 @@ foreach ($a in $adapters) {
             # so we do not invent settings on hardware that has no such knob.
             if ($null -eq $have -and $name -ne 'PowerDpstAggressivenessLevel') { continue }
 
+            # Not $matches: that is the automatic variable -match fills in, and a pattern match
+            # in this scope would overwrite a flag of that name.
             $isCorrect = if ($want.Type -eq 'Binary') {
                 ($have -is [byte[]]) -and -not (Compare-Object $have $want.Value)
             } else {

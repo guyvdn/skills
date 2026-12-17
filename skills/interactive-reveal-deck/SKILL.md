@@ -1,7 +1,8 @@
 ---
 name: interactive-reveal-deck
-description: 'Build a presentation as a reveal.js deck with a custom interface and interactive demo panels, instead of static bullet slides. Use when the user wants a slide deck that looks designed rather than templated, asks for a presentation with live/interactive demos, wants a per-part accent colour scheme, a chapter rail, or a jump-to-slide palette, or asks to upgrade an existing reveal-md / mkslides / Markdown deck into a richer reveal.js one. Also use when a deck needs a fake IDE, an animated before/after, a cost or scaling slider, a simulated race, or a protocol/API message exchange walked one frame at a time as a stage demo. Also use when an existing deck built this way needs to be shortened, de-duplicated, made less technical, or turned into a story.'
-version: 1.2.0
+description: 'Builds presentations as reveal.js decks with a designed interface and interactive demo panels instead of static bullet slides. Use when the user wants a deck that looks designed rather than templated, live or interactive demos, a per-part accent colour scheme, a chapter rail or a jump-to-slide palette, or wants a reveal-md / mkslides / Markdown deck upgraded into one; or when a deck needs a fake IDE, an animated before/after, a cost or scaling slider, a simulated race, or an API message exchange stepped one frame at a time. Also use to shorten, de-duplicate, simplify or turn into a story a deck built this way. Not for a plain list-of-points deck (use reveal-md).'
+metadata:
+  version: "1.2.0"
 ---
 
 # Interactive reveal.js decks
@@ -34,8 +35,11 @@ then read [references/storytelling.md](references/storytelling.md):
 
 ## Scaffold
 
+Paths under `scripts/` are relative to this skill's folder: run them by full path, or from that
+folder.
+
 ```powershell
-powershell -ExecutionPolicy Bypass -File skills/interactive-reveal-deck/scripts/New-RevealDeck.ps1 `
+powershell -ExecutionPolicy Bypass -File scripts/New-RevealDeck.ps1 `
     -Path D:\talks\my-talk\deck -Title "My Talk"
 ```
 
@@ -100,7 +104,7 @@ handout and a **Show all** button. Full rules and the registration snippet:
 ## Verify before presenting
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File skills/interactive-reveal-deck/scripts/Test-DeckLayout.ps1 `
+powershell -ExecutionPolicy Bypass -File scripts/Test-DeckLayout.ps1 `
     -Path D:\talks\my-talk\deck
 ```
 
@@ -108,20 +112,10 @@ Drives a real browser through every slide with **all fragments shown**, and
 reports slides whose content exceeds the 740px frame plus any JS errors.
 Content overflow does not error, it just silently runs off the bottom of the
 projector — this is the check that catches it. Requires `agent-browser`
-(`npm i -g agent-browser`); serves the deck itself and cleans up after.
+(`npm i -g agent-browser@0.45.1`); serves the deck itself and cleans up after.
 
 Fix overflow by trimming the snippet, not by shrinking the frame. `.codelines`
 sits at `.37em`; below about `.32em` code stops reading from the back row.
-
-## PDF handout
-
-Serve the deck, then print `http://localhost:8081/index.html?print-pdf` with
-headless Chrome (`--print-to-pdf`) — `agent-browser pdf` is US Letter only.
-One page per slide (`pdfSeparateFragments: false`). Accents are stamped per
-slide, toolbars are hidden, and every widget with a `showAll()` exports
-**finished**, so the handout needs no duplicate static slides. A widget
-without one exports in its reset state — give it a `showAll()` rather than a
-copy slide.
 
 ## About to… → read
 
@@ -131,6 +125,7 @@ copy slide.
 | Write slides: code windows, languages, components, stacks | [references/authoring.md](references/authoring.md) |
 | Build or adapt a widget | [references/widget-recipes.md](references/widget-recipes.md) |
 | Debug fonts, layout, keys, PDF, video embeds, a hung layout check | [references/gotchas.md](references/gotchas.md) |
+| Make the PDF handout | [references/pdf-handout.md](references/pdf-handout.md) |
 
 ## Files
 
@@ -144,6 +139,7 @@ copy slide.
 | `assets/js/chrome.js` | `DeckChrome` — accents, rail, readout, palette, help, annotation, keys, clicker |
 | `scripts/New-RevealDeck.ps1` | Scaffold a new deck |
 | `scripts/Test-DeckLayout.ps1` | Overflow + JS-error sweep across every slide |
+| `assets/package.json`, `assets/.gitignore` | Copied into the deck: pins reveal.js and http-server, ignores `node_modules/` |
 
 No build step, and no third-party reveal plugins — only reveal's own `notes`
 and `zoom`.

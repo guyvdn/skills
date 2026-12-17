@@ -12,9 +12,9 @@
     (System > Storage > Advanced storage settings > Disks & volumes) where the destructive
     step is explicit.
 .EXAMPLE
-    powershell -ExecutionPolicy Bypass -File scripts/New-DevDriveVhdx.ps1 -VhdxPath C:\DevDrives\dev.vhdx -SizeGB 100 -DriveLetter E
+    powershell -ExecutionPolicy Bypass -File scripts/New-DevDriveVhdx.ps1 -VhdxPath $env:USERPROFILE\DevDrives\dev.vhdx -SizeGB 150 -DriveLetter E
 .EXAMPLE
-    powershell -ExecutionPolicy Bypass -File scripts/New-DevDriveVhdx.ps1 -VhdxPath C:\Users\<user>\dev.vhdx -SizeGB 250 -DriveLetter E -Filters 'WdFilter, PrjFlt, bindFlt, wcifs' -RegisterAutoMount
+    powershell -ExecutionPolicy Bypass -File scripts/New-DevDriveVhdx.ps1 -VhdxPath $env:USERPROFILE\DevDrives\dev.vhdx -SizeGB 250 -DriveLetter E -Filters 'WdFilter, PrjFlt, bindFlt, wcifs' -RegisterAutoMount
 #>
 #Requires -Version 5.1
 [CmdletBinding(SupportsShouldProcess = $true, ConfirmImpact = 'High', PositionalBinding = $false)]

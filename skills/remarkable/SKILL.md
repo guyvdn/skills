@@ -1,8 +1,9 @@
 ---
 name: remarkable
-description: 'Read, transcribe and summarize handwritten notebooks from a reMarkable tablet. Use when the user asks to get at their reMarkable notes, list what is on the tablet, "what did I write in <notebook>", transcribe or OCR handwriting, summarize a notebook, pull out action items or decisions from handwritten meeting notes, search across notebooks, or export a notebook to PDF/Markdown. Covers both transports (the USB web interface at 10.11.99.1 and the reMarkable cloud via rmapi), rasterising the PDF for vision OCR, and the transcription quality rules. Also use when the tablet is plugged in but unreachable.'
-version: 1.0.0
+description: 'Reads, transcribes and summarizes handwritten reMarkable notebooks, and makes templates and cover pages for the tablet. Use when the user asks what is on their reMarkable, what they wrote in a notebook, to transcribe or OCR handwriting, summarize a notebook, pull action items, decisions or open questions out of handwritten meeting notes, search across notebooks, or export one to PDF or Markdown; when the tablet is plugged in but unreachable (10.11.99.1 times out, often behind a VPN); or when asked to make a reMarkable template (standup, meeting, weekly), a notebook cover, or to put a PDF on the tablet. Covers the USB web interface and the cloud (rmapi), rasterising for vision OCR, and the transcription honesty rules.'
 compatibility: 'Windows, PowerShell 5.1+ (7+ preferred, for -NoProxy). USB transport needs reMarkable software 3.x with the USB web interface enabled; .rmdoc export needs 3.9+. Cloud transport needs Go and a reMarkable Connect subscription. Page rendering needs Python 3.9+ with pymupdf.'
+metadata:
+  version: "1.0.0"
 ---
 
 # reMarkable notebooks: fetch, transcribe, summarize
@@ -19,11 +20,27 @@ tablet ──► PDF ──► per-page PNG ──► you read them ──► tr
         (1)     (2)              (3)                (4)
 ```
 
+Paths under `scripts/` are relative to this skill's folder: run them by full path, or from
+that folder. Output paths (`out/...`) are relative to the current directory.
+
+## About to… → read
+
+| About to… | Read |
+|---|---|
+| Pick or fix a transport (USB web interface, rmapi cloud) | [references/transports.md](references/transports.md) |
+| The tablet is plugged in but unreachable, or a script fails | [references/troubleshooting.md](references/troubleshooting.md) |
+| Rasterise a notebook with extended (very tall) or landscape pages | [references/rasterising.md](references/rasterising.md) |
+| Read the pages, write the transcript and `summary.md` | [references/reading-pages.md](references/reading-pages.md) |
+| Find which notebook mentions something (no search over ink) | [references/reading-pages.md](references/reading-pages.md#searching-across-notebooks) |
+| Make a template PDF or a cover page, or put a PDF on the tablet | [references/making-templates-and-covers.md](references/making-templates-and-covers.md) |
+| Write a template spec, or install a template (`--template`, the vector DSL) | [references/templates.md](references/templates.md) |
+| Draw or change a cover (emoji, title glyphs, icons) | [references/covers.md](references/covers.md) |
+
 ## 1. Get the document list
 
 ```powershell
-powershell -File skills/remarkable/scripts/Get-RemarkableDocs.ps1
-powershell -File skills/remarkable/scripts/Get-RemarkableDocs.ps1 -Match 'sprint' -DocumentsOnly -Json
+pwsh -File scripts/Get-RemarkableDocs.ps1
+pwsh -File scripts/Get-RemarkableDocs.ps1 -Match 'sprint' -DocumentsOnly -Json
 ```
 
 `-Transport auto` (default) tries the USB web interface first, then the cloud.
@@ -41,11 +58,11 @@ If nothing is reachable, work through
 
 ```powershell
 # one notebook
-powershell -File skills/remarkable/scripts/Export-RemarkableDoc.ps1 `
+pwsh -File scripts/Export-RemarkableDoc.ps1 `
     -Name 'Architecture notes' -OutFile out/architecture/source.pdf
 
 # a whole folder — one bad notebook does not abandon the rest
-powershell -File skills/remarkable/scripts/Export-RemarkableDoc.ps1 `
+pwsh -File scripts/Export-RemarkableDoc.ps1 `
     -Folder 'Archive/Project X' -OutDir out/_source -SkipExisting
 ```
 
@@ -62,7 +79,7 @@ do not shorten it and then report a timeout as a failure.
 ## 3. Rasterise to pages
 
 ```bash
-python skills/remarkable/scripts/pdf_to_pages.py out/architecture/source.pdf \
+python scripts/pdf_to_pages.py out/architecture/source.pdf \
     --out out/architecture/pages --dpi 150
 ```
 
@@ -81,34 +98,9 @@ page. Defaults are `--dpi 150` (≈2–3k tokens/page) and a 60-page ceiling.
 For a first pass on a long notebook, `--dpi 110 --gray` is a third of the cost and
 usually still legible; re-render only the pages that were not.
 
-### Extended pages — the trap that looks like bad handwriting
-
-reMarkable's **extended page** keeps growing downwards as you write, so a single
-page can be **ten or more times taller than it is wide**. Scale one of those to fit a
-fixed box and the width collapses to a couple of hundred pixels: the render comes
-out as an unreadable sliver, and it reads as illegible handwriting rather than as a
-rendering mistake. In one real folder, **ten of sixteen** pages in a notebook were
-extended pages.
-
-`pdf_to_pages.py` handles this: it caps on **width**, not the long edge, and any page
-past a 2.2 aspect ratio is sliced into overlapping horizontal strips
-(`page-007-01.png`, `-02`, …). The manifest marks those pages `extended_page: true`
-and lists every strip under `images`. **Read all the strips of a page in order** —
-the overlap exists so a line cut by a slice boundary is whole in the next one.
-
-The console output names them, so watch for it:
-
-```
-page   6/16  1237x1669  [extended page, 7 strips, ratio 7.8]
-```
-
-`--no-slice` renders such a page whole, which is almost never what you want.
-
-### Landscape pages
-
-A page written sideways exports rotated. Re-render just that page with
-`page.set_rotation(90)` (or 270) before reading rather than trying to read it
-turned — a rotated read is noticeably less accurate.
+Pages much taller than wide (extended pages) are sliced into strips that must all be
+read, and sideways pages need re-rendering: see
+[references/rasterising.md](references/rasterising.md).
 
 ## 4. Read the pages
 
@@ -131,7 +123,8 @@ The short version:
 
 ## 5. Write the output
 
-Default layout, under `remarkable-out/<notebook-name>/` unless the user names a place:
+Default layout, under `out/NOTEBOOK/` (as in the examples above) unless the user names a
+place:
 
 ```
 source.pdf        the export, kept so nothing has to be re-fetched
@@ -140,145 +133,9 @@ transcript.md     page by page, with "## Page N" headings
 summary.md        the deliverable
 ```
 
-`summary.md` structure — drop sections that have no content rather than padding them:
-
-- **What this notebook is** — one or two sentences, plus the date range if datable.
-- **Themes** — the 3–6 threads the notebook actually returns to, each with page refs.
-- **Decisions** — what was settled, with the page it was settled on.
-- **Actions / TODOs** — verbatim where possible, with page refs, flagged done if
-  struck through or ticked.
-- **Open questions** — things written with a question mark and never answered later
-  in the notebook. These are usually the most useful output and the easiest to miss.
-- **Names, dates, figures** — anything a search would need.
-- **Not readable** — every `[illegible]` with its page number, so the user knows
-  exactly what to go and look at themselves.
-
-Cite page numbers throughout (`p.12`). They are how the user gets back to the ink.
-
-## Searching across notebooks
-
-There is no server-side full-text search over handwriting — the tablet's
-`/search/{keyword}` endpoint is incomplete and does not cover ink. To answer
-"which notebook did I write about X in", export and transcribe the plausible
-candidates (filter with `-Match` on names first, and use the modified dates), then
-search the transcripts. Say plainly that this is what you are doing and roughly how
-many pages it will read, before doing it for a whole tablet.
-
-## Making template PDFs
-
-The other direction: generate a ruled page — standup, meeting notes, weekly plan —
-sized to the device so it fills the screen instead of sitting in grey bands.
-
-```bash
-python skills/remarkable/scripts/make_template.py \
-    skills/remarkable/templates/standup.json -o out/standup.pdf --pages 40 --preview out/p1.png
-```
-
-Ships with `standup.json`, `meeting.json`, `weekly.json`. Write a new one by
-copying a spec — blocks are `header`, `section` (styles `lines` / `checks` /
-`dots` / `grid` / `box`), `row`, `rule`, `spacer`.
-
-**The page is `445 x 594 pt`, measured from the tablet's own exports** — not
-computed from the panel spec, and not A4. It is 3:4, which is the ratio of both
-the rM2 and the Paper Pro, so it fills either screen edge to edge.
-
-**The pinned toolbar floats over the page**, so the margin on its side must clear
-it — about 130 px, which is 41 pt on this page. Specs say `"toolbar": "left"`
-(the default), `"right"`, or `"none"`, and the generator widens the correct
-margin. Getting this wrong puts your first words under the toolbar.
-
-Two ways to use the result, and they are different things:
-
-- **As a PDF** — supported, no device changes, but a fixed page count.
-  `Add-RemarkableFile.ps1` puts it on the tablet.
-- **As a real template** — unlimited pages, pickable per page, settable as a
-  notebook default. `--template` emits reMarkable's own vector DSL and
-  `Install-RemarkableTemplate.ps1` installs it over SSH.
-
-  Two installers, and the choice matters:
-
-  - `Add-RemarkableCustomTemplate.ps1` — **the supported route.** Installs it as
-    a library entry, the same way methods.remarkable.com templates install. Lives
-    in `/home`, survives firmware updates, syncs. Use this.
-  - `Install-RemarkableTemplate.ps1` — the legacy `/usr/share` + `templates.json`
-    route every older guide describes. Works, but a firmware update wipes it.
-
-  See [references/templates.md](references/templates.md) before running either.
-
-The generator **refuses to overflow**: a spec that needs more room than the page
-body fails with the overage in points rather than quietly drawing past the bottom,
-because a clipped template reads as a design choice on the device rather than a bug.
-
-Always render `--preview` and look at it before shipping a template. Details —
-grey levels for e-ink, line gaps and the spec reference — are in
-[references/templates.md](references/templates.md).
-
-Put it on the tablet with:
-
-```powershell
-powershell -File skills/remarkable/scripts/Add-RemarkableFile.ps1 -Path .\Standup.pdf
-powershell -File skills/remarkable/scripts/Add-RemarkableFile.ps1 -Path .\*.pdf -Folder 'Templates'
-```
-
-`-WhatIf` dry-runs it. **This is the one thing in the skill that writes to the
-device — confirm with the user before running it**, and note the tablet keeps the
-`.pdf` extension in the document's visible name, unlike a notebook.
-
-To prove a template actually loaded, export it straight back: if
-`/download/<guid>/pdf` returns the right page count and geometry, the device
-parsed and rendered it.
-
-## Making a cover page
-
-The first page of a notebook is what the library shows as its thumbnail, so a bold
-drawing there is how you find the right notebook without opening three. Same
-generator, a `cover` block:
-
-```bash
-python skills/remarkable/scripts/make_template.py \
-    skills/remarkable/templates/cover.json -o out/dev-leads.pdf \
-    --title "Dev leads" --emoji "👥" \
-    --template "out/Dev leads.template" --preview out/cover.png
-```
-
-A caps title at the top and **one** emoji filling the middle. Nothing else — no frame,
-no band, no rules. `cover.json` is the only spec you need; override `--title` and
-`--emoji` rather than copying it per notebook. A long title **wraps** over up to three
-balanced lines rather than shrinking below the size where it can be read.
-
-That austerity is the design, not laziness. The thumbnail is **118 px wide**, and at
-that size a frame costs contrast, a grey title band drops the title to black-on-grey,
-a stroked emoji collapses into a scribble, and a second emoji halves both. The
-silhouette is what finds the notebook; the word only confirms it.
-
-**Pick an emoji with a solid mass.** Ring shapes — compass, gear, target — all
-collapse into the same dark donut and stop being distinguishable from each other,
-which is the one thing a navigation aid must not do.
-
-The emoji is drawn in **greyscale** from the font's own COLR colour layers: each
-layer's outline is kept and its palette colour mapped to a grey, then given a dark
-contour. Still vector, and it keeps the internal detail a flat silhouette throws away.
-**Single code points only** — a ZWJ sequence like the technologist emoji has no single
-glyph and comes back empty, with a note on stderr. `--icons` is an older hand-drawn library, kept but not preferred — see
-[references/covers.md](references/covers.md).
-
-**Always look at the preview at thumbnail size, not full size**, since that is where
-the design either works or does not:
-
-```python
-pymupdf.open("out/dev-leads.pdf")[0].get_pixmap(matrix=pymupdf.Matrix(118/445, 118/445)).save("thumb.png")
-```
-
-Install it as a template (`Add-RemarkableCustomTemplate.ps1`), then apply it to page 1
-in the picker. **The PDF output is for previewing only** — an imported PDF is its own
-document and cannot be merged into an existing notebook, so the template is the only
-route that actually gets a cover onto a notebook's first page.
-
-The title is drawn as **filled glyph outlines, not a `text` item**, so it is the same
-Helvetica-Bold in the PDF and on the device, and a cover cannot hit the
-non-integer-`fontSize` failure that renders a template blank. See
-[references/covers.md](references/covers.md) for the drawing conventions before
-adding an icon — the angle convention and `rrect_pts` ordering both bite.
+Structure `summary.md` as in
+[references/reading-pages.md](references/reading-pages.md#the-summarymd-structure): themes,
+decisions, actions and open questions, each with page numbers.
 
 ## Notes and limits
 

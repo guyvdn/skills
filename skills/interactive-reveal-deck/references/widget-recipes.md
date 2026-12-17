@@ -1,5 +1,12 @@
 # Widget recipes
 
+- [The widget contract](#the-widget-contract)
+- [1. `ide` — fake editor with a light-bulb quick fix](#1-ide--fake-editor-with-a-light-bulb-quick-fix)
+- [2. `layers` — a token walking down a funnel](#2-layers--a-token-walking-down-a-funnel)
+- [3. `race` — two lanes, live counters, one finishing far sooner](#3-race--two-lanes-live-counters-one-finishing-far-sooner)
+- [4. `wire` — a message exchange, one frame per press](#4-wire--a-message-exchange-one-frame-per-press)
+- [Writing a new one](#writing-a-new-one)
+
 Four patterns beyond the `pipeline` and `calc` widgets that ship in
 `assets/js/widgets.js`. The CSS for all four is already in
 `assets/css/widgets.css`, so each recipe is copy-paste-and-edit: put the JS in

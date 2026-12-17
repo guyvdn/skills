@@ -1,12 +1,19 @@
 ---
 name: reveal-md
-description: 'Create, run, and export reveal-md presentations. Use when the user wants to create a new slide deck, serve a presentation locally, or export one to PDF.'
-version: 1.0.0
+description: 'Creates, serves and exports Markdown slide decks with reveal-md. Use when the user wants a new reveal-md or Markdown slide deck, to serve slides.md locally with live reload, or to export a deck to PDF, or when reveal-md will not start on Windows or its PDF export fails. Not for designed reveal.js decks with interactive demo panels, or for upgrading a reveal-md deck into one (use interactive-reveal-deck).'
+metadata:
+  version: "1.0.0"
 ---
 
 # reveal-md Presentations
 
 Create and run Markdown-based slide decks with reveal.js via reveal-md.
+
+## Install
+
+```powershell
+npm install -g reveal-md@6.1.4
+```
 
 ## Running a presentation
 
@@ -95,7 +102,7 @@ Add this after the frontmatter on every new deck:
 
 The preferred effect is `fade-in-then-semi-out` — each bullet fades in bright and dims when the next appears, keeping the previous items visible but de-emphasised:
 
-```html
+```markdown
 - Bullet text
   <!-- .element: class="fragment fade-in-then-semi-out" -->
 ```
@@ -133,7 +140,7 @@ const d = 4;
 
 Built-in reveal.js themes: `black`, `white`, `league`, `beige`, `sky`, `night`, `serif`, `simple`, `solarized`, `moon`, `dracula` (preferred).
 
-Built-in highlight themes (monokai preferred for dark decks): `monokai`, `atom-one-dark`, `github`, `zenburn`.
+Highlight themes are highlight.js styles (monokai preferred for dark decks), e.g. `monokai`, `atom-one-dark`, `github`, `zenburn`.
 
 ## Gotchas
 

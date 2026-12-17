@@ -1,5 +1,15 @@
 # Setup wizard
 
+- [The user's decisions](#the-users-decisions)
+- [1. Prerequisites](#1-prerequisites)
+- [2. At the tablet: measure, and pick the look](#2-at-the-tablet-measure-and-pick-the-look)
+- [3. Discover](#3-discover)
+- [4. Choose panels](#4-choose-panels)
+- [5. Choose entities per panel](#5-choose-entities-per-panel)
+- [6. Layout](#6-layout)
+- [7. Generate, check, deploy, hand over](#7-generate-check-deploy-hand-over)
+- [Resuming](#resuming)
+
 A guided first build, in seven steps. Each step ends with something concrete
 (a file, a number, a decision recorded in `DASHBOARD.md`), so the wizard can
 stop and resume across sessions: the next session reads `DASHBOARD.md` and
@@ -71,10 +81,10 @@ Establish, and write into `DASHBOARD.md` → Setup:
 Then scaffold:
 
 ```
-node <skill>/scripts/scaffold.mjs --to <project dir> --name <name> --ha-url <url> --deploy-to <path>
+node SKILL_DIR/scripts/scaffold.mjs --to PROJECT_DIR --name NAME --ha-url HA_URL --deploy-to DEPLOY_PATH
 ```
 
-`<name>` becomes the URL (`/local/<name>/`). Short, lowercase: `wall`, `hallway`.
+`NAME` becomes the URL (`/local/NAME/`). Short, lowercase: `wall`, `hallway`.
 If HA is reachable from the internet, suggest a less guessable name: it's the
 only thing between a stranger and the tablet token.
 
@@ -101,10 +111,10 @@ The admin token for discovery travels the same way, but into the environment
 of the one command that needs it, never into a file or the command line itself:
 
 ```powershell
-$env:HA_TOKEN = (Get-Clipboard -Raw).Trim(); node <skill>/scripts/discover.mjs --project .; Remove-Item Env:HA_TOKEN
+$env:HA_TOKEN = (Get-Clipboard -Raw).Trim(); node SKILL_DIR/scripts/discover.mjs --project .; Remove-Item Env:HA_TOKEN
 ```
 ```bash
-HA_TOKEN=$(pbpaste | tr -d '[:space:]') node <skill>/scripts/discover.mjs --project .
+HA_TOKEN=$(pbpaste | tr -d '[:space:]') node SKILL_DIR/scripts/discover.mjs --project .
 ```
 
 `discover.mjs` prints which user the token belongs to, and whether it's an admin.
@@ -158,7 +168,7 @@ a note to check on the tablet later.
 ## 3. Discover
 
 ```
-node <skill>/scripts/discover.mjs --project <project dir>
+node SKILL_DIR/scripts/discover.mjs --project PROJECT_DIR
 ```
 
 Read the printed summary and `inventory.json` → `candidates`. Use
@@ -236,9 +246,9 @@ the user now, not after the deploy.
 
 1. Write `www/dashboard.config.js` from the decisions: theme, scale and locale as
    chosen in step 2, then the columns. Comment anything non-obvious inline.
-2. `node <skill>/scripts/check-config.mjs --project <dir>`. Fix every FAIL.
+2. `node SKILL_DIR/scripts/check-config.mjs --project PROJECT_DIR`. Fix every FAIL.
 3. `node --test www/tests/*.test.mjs` (from the project dir).
-4. Deploy (confirm first): `node <skill>/scripts/deploy.mjs --project <dir>`.
+4. Deploy (confirm first): `node SKILL_DIR/scripts/deploy.mjs --project PROJECT_DIR`.
 5. The user opens `<ha>/local/<name>/index.html` on the tablet. Walk through
    [kiosk.md](kiosk.md) for the kiosk app if they haven't set it up.
    For your own sanity check in a desktop browser (Playwright at the measured

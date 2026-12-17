@@ -1,7 +1,8 @@
 ---
 name: pc-game-graphics
-description: 'Use this skill when the user asks to improve, tune or configure the graphics or image quality of a PC game on Windows ("the graphics can be better", "make it look sharper", "best settings for my GPU", "enable DLSS/DLAA", "set up Lumen") — finds the game''s config file, backs it up, works out which values the game accepts (Unreal Engine enums read from the exe), edits it with the game closed, and reports each change with the reason it improves the picture. Not for FPS troubleshooting of a game that runs badly, driver installs, or console games.'
-version: 1.0.0
+description: 'Tunes the graphics and image quality of a PC game on Windows by editing its config file: finds it, backs it up, reads the values the game accepts (Unreal Engine enums from the exe), edits with the game closed, and reports each change with why it helps. Use when the user asks to improve, tune or configure a game''s graphics ("the graphics can be better", "make it look sharper", "best settings for my GPU", "enable DLSS/DLAA", "set up Lumen") or says the fans got loud after maxing settings. Not for FPS troubleshooting of a game that runs badly, driver installs, or console games.'
+metadata:
+  version: "1.0.0"
 ---
 
 # PC game graphics tuning
@@ -12,11 +13,14 @@ upscaler mode, global illumination method, lens-effect post-processing, and the 
 mode Windows is driving**. Edit the game's config file rather than describing menus, but
 only after a backup and with the game closed.
 
+Paths under `scripts/` are relative to this skill's folder: run them by full path, or from that
+folder.
+
 ## Workflow
 
-- [ ] 1. **Audit (read-only).** Run:
+- [ ] 1. **Audit (read-only).** Run, with the store name and the code name as a regex:
   ```powershell
-  powershell -ExecutionPolicy Bypass -File scripts/Find-GameConfig.ps1 -Name '<Full name>|<CodeName>'
+  powershell -ExecutionPolicy Bypass -File scripts/Find-GameConfig.ps1 -Name 'Everspace|ES2'
   ```
   It prints the install folder, engine, shipped upscaler DLLs and versions, config file
   candidates, GPUs, each monitor's connection type and the refresh rates Windows offers it,
@@ -25,17 +29,21 @@ only after a backup and with the game closed.
   (Everspace 2 → `ES2`). If nothing matches, rerun with the project folder name it printed.
 - [ ] 2. **Read the whole config** before deciding anything. Note what is already maxed so you
   don't "improve" it.
-- [ ] 3. **Learn the valid values.** For Unreal games, run
-  `scripts/Get-UEEnums.ps1 -Exe <shipping exe> -Pattern '<key names>'` (about 1 s). It lists
-  the names the game's enums accept (`EUpscaler::DLSS`, `EUpscalerQualityMode::AntiAliasing`).
-  Read *Gotchas* before you turn a name into a number.
-- [ ] 4. **Close the game, back up the config folder** next to itself with a date suffix:
-  `Copy-Item <...>\Saved\Config <...>\Saved\Config-backup-YYYY-MM-DD -Recurse`.
-- [ ] 5. **Edit** only the keys you are changing (see *What to change*). Use PowerShell or the
-  Edit tool, not Git Bash `sed -i`.
+- [ ] 3. **Learn the valid values.** For Unreal games, run (about 1 s), with `EXE_PATH` the
+  shipping exe the audit printed:
+  ```powershell
+  powershell -ExecutionPolicy Bypass -File scripts/Get-UEEnums.ps1 -Exe 'EXE_PATH' -Pattern 'Upscaler|GlobalIllumination'
+  ```
+  It lists the names the game's enums accept (`EUpscaler::DLSS`,
+  `EUpscalerQualityMode::AntiAliasing`). Read *Gotchas* before you turn a name into a number.
+- [ ] 4. **Close the game, back up the config folder** next to itself with a date suffix, with
+  `CONFIG_PARENT` the folder holding `Config` (e.g. `%LOCALAPPDATA%\ES2\Saved`):
+  `Copy-Item 'CONFIG_PARENT\Config' 'CONFIG_PARENT\Config-backup-YYYY-MM-DD' -Recurse`.
+- [ ] 5. **Edit** only the keys you are changing (see *What to change*). Use PowerShell or a
+  file-edit tool, not Git Bash `sed -i`.
 - [ ] 6. **Verify** with a line diff against the backup. Expect only your changed lines:
-  `Compare-Object (Get-Content $backup) (Get-Content $file)`. Also check the line endings
-  match the backup.
+  `$file = 'CONFIG_FILE'; $backup = 'BACKUP_FILE'; Compare-Object (Get-Content $backup) (Get-Content $file)`.
+  Also check the line endings match the backup.
 - [ ] 7. **Report**: a before / after / why table, what to confirm in the game's menu (every
   numeric value you inferred), the fallback if FPS drops, what you deliberately left alone,
   and any display-level problem (step 1). Give the backup path and the one-line restore.
@@ -84,6 +92,7 @@ Each step costs less picture than the next:
 - **Git Bash `sed -i` turns CRLF into LF.** The diff then shows every line changed. UE reads
   either, but restore CRLF to keep the file as the game wrote it:
   ```powershell
+  $f = 'CONFIG_FILE'
   [IO.File]::WriteAllText($f, ([IO.File]::ReadAllText($f) -replace "`r?`n", "`r`n"), [Text.Encoding]::ASCII)
   ```
 - **Enum order in the exe is not reliable.** `Get-UEEnums.ps1` gives the exact *names*, but
@@ -119,4 +128,4 @@ Each step costs less picture than the next:
 
 Before editing a game listed here, read its file. Add one after each new game.
 
-- Everspace 2 (UE5, v1.5): `references/everspace-2.md`
+- Everspace 2 (UE5, v1.5): [references/everspace-2.md](references/everspace-2.md)

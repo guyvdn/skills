@@ -98,7 +98,7 @@ function Get-UsbTree {
 function Get-CloudTree {
     $exe = Get-RmapiExe
     if (-not $exe) {
-        throw "rmapi not found. Install with: go install github.com/ddvk/rmapi@latest (then add %USERPROFILE%\go\bin to PATH). See references/transports.md."
+        throw "rmapi not found. Install with: go install github.com/ddvk/rmapi@v0.0.35 (then add %USERPROFILE%\go\bin to PATH). See references/transports.md."
     }
 
     # find <dir> <regex> --json walks the whole tree in one call.

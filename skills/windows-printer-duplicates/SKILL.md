@@ -1,7 +1,8 @@
 ---
 name: windows-printer-duplicates
-description: 'Use this skill only when the user explicitly asks about a printer that appears twice in Windows, a print queue stuck offline, documents sitting in the wrong queue, or a default printer that keeps changing on its own — covers WSD auto-discovery duplicates, rescuing queued jobs by repointing the port instead of editing spool files, which steps need elevation, and why Windows 11 hides the "Default" label.'
-version: 1.0.0
+description: 'Fixes duplicate and stuck Windows print queues: WSD auto-discovery duplicates, rescuing queued jobs by repointing the stuck queue''s port instead of editing spool files, choosing which queue to keep, removing the duplicate and its orphaned port, and a default printer that keeps changing. Use only when the user explicitly asks about a printer that appears twice, a print queue stuck offline, documents sitting in the wrong queue, a default printer that changes by itself, or a missing "Default" label in Windows 11 Settings.'
+metadata:
+  version: "1.0.0"
 ---
 
 # Duplicate and stuck Windows print queues
@@ -10,7 +11,9 @@ One physical printer, two entries in **Printers & scanners**. Jobs go to the dea
 there. This is almost always WSD auto-discovery adding its own copy alongside the queue the
 user installed from the vendor's driver.
 
-**Start with the audit.** Read-only, needs no admin.
+Paths under `scripts/` are relative to this skill's folder: run them by full path, or from that folder.
+
+**Start with the audit,** [scripts/Test-PrinterQueues.ps1](scripts/Test-PrinterQueues.ps1). Read-only, needs no admin.
 
 ```powershell
 powershell -ExecutionPolicy Bypass -File scripts/Test-PrinterQueues.ps1
@@ -26,7 +29,7 @@ bytes, and it is a mutable property. So a queue that is stuck offline can be poi
 working port and its existing jobs drain out to the real printer:
 
 ```powershell
-Set-Printer -Name "<stuck queue>" -PortName "<port of the working queue>"
+Set-Printer -Name "STUCK_QUEUE" -PortName "WORKING_QUEUE_PORT"
 ```
 
 One line, **no elevation**, and fully reversible — set the old port name back. Almost every
@@ -54,7 +57,8 @@ Set-Printer -Name "Foo XY-100 series Printer" -PortName "BRWxxxxxxxxxxxx"
 Get-PrintJob -PrinterName "Foo XY-100 series Printer"      # expect nothing back
 Get-Printer  -Name "Foo XY-100 series Printer" | Select-Object PrinterStatus
 
-# 4. Hand the default to the keeper BEFORE deleting, then delete
+# 4. Pin the default (see the default-printer trap below), hand it to the keeper BEFORE deleting, then delete
+Set-ItemProperty 'HKCU:\Software\Microsoft\Windows NT\CurrentVersion\Windows' -Name LegacyDefaultPrinterMode -Value 1
 $keep = Get-CimInstance Win32_Printer -Filter "Name='Foo XY-100 series'"
 Invoke-CimMethod -InputObject $keep -MethodName SetDefaultPrinter
 Remove-Printer -Name "Foo XY-100 series Printer"
@@ -93,7 +97,7 @@ one has the same fragility, so prefer the `BRW…`-style hostname port where the
 `Remove-PrinterPort` failing with *"An error occurred while performing the specified
 operation"* usually just means no elevation — but it says the same thing when a queue still
 references the port, so check that first. **Settings → Printers & scanners → Print server
-properties → Ports** removes it without an admin shell.
+properties → Ports** removes it without an admin shell, though it may raise a UAC prompt.
 
 Clean up the orphaned WSD port once the duplicate queue is gone. Leaving it lets discovery
 re-create the duplicate later.

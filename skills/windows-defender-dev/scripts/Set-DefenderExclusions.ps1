@@ -11,14 +11,30 @@
 
 .PARAMETER ProjectFolders
     One or more paths to your source/project folders (e.g. D:\projects, D:\source).
-    If omitted, the script will prompt interactively.
+    Required unless -NoProjectFolders is given. The script never prompts.
+
+.PARAMETER NoProjectFolders
+    Add only the standard tool, cache and process exclusions, no project folders.
 
 .EXAMPLE
-    .\Set-DefenderExclusions.ps1 -ProjectFolders "D:\projects","D:\source"
+    powershell -ExecutionPolicy Bypass -Command "& '.\Set-DefenderExclusions.ps1' -ProjectFolders 'D:\projects','D:\source'"
+
+.EXAMPLE
+    powershell -ExecutionPolicy Bypass -File .\Set-DefenderExclusions.ps1 -NoProjectFolders
 #>
 param(
-    [string[]]$ProjectFolders
+    [string[]]$ProjectFolders,
+    [switch]$NoProjectFolders
 )
+
+if (-not $ProjectFolders -and -not $NoProjectFolders) {
+    Write-Error 'Pass -ProjectFolders (one or more source folders) or -NoProjectFolders (tool paths only). Nothing was changed.'
+    exit 2
+}
+if ($ProjectFolders -and $NoProjectFolders) {
+    Write-Error 'Pass either -ProjectFolders or -NoProjectFolders, not both. Nothing was changed.'
+    exit 2
+}
 
 $userPath = $env:USERPROFILE
 
@@ -114,24 +130,9 @@ $processExclusions = @(
 )
 
 # --- Collect project folders ---
-if (-not $ProjectFolders) {
-    Write-Host ""
-    Write-Host "Enter your project/source folder(s), one per line."
-    Write-Host "Leave blank and press Enter when done."
-    Write-Host ""
-    $folders = @()
-    while ($true) {
-        $folderInput = Read-Host "  Project folder"
-        if ([string]::IsNullOrWhiteSpace($folderInput)) { break }
-        if (-not (Test-Path $folderInput)) {
-            Write-Host "  warning: path does not exist yet - adding anyway: $folderInput" -ForegroundColor Yellow
-        }
-        $folders += $folderInput
-    }
-    $ProjectFolders = $folders
-    if ($ProjectFolders.Count -eq 0) {
-        Write-Host "  note: no project folders specified - only standard VS/JetBrains paths will be added." -ForegroundColor Yellow
-    }
+if ($NoProjectFolders) {
+    $ProjectFolders = @()
+    Write-Host "  note: -NoProjectFolders - only standard VS/JetBrains paths will be added." -ForegroundColor Yellow
 } else {
     # `powershell -File ... -ProjectFolders "D:\a","D:\b"` binds as ONE string with the quotes
     # embedded, which Defender would store as a single path that matches nothing. Split it back

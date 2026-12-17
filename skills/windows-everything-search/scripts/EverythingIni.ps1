@@ -175,7 +175,10 @@ function Get-RedundantVolumes {
 
 function Get-PackageCacheFolders {
     <# Package caches hold hundreds of thousands of files nobody searches for by name.
-       Resolved from the same variables the windows-dev-drive skill sets. #>
+       Resolved from the same variables the windows-dev-drive skill sets (NUGET_PACKAGES,
+       npm_config_cache, pnpm_config_store_dir, PIP_CACHE_DIR, UV_CACHE_DIR,
+       VCPKG_DEFAULT_BINARY_CACHE, GRADLE_USER_HOME, CARGO_HOME, MAVEN_OPTS), plus each
+       tool's default location. #>
     $list = @(
         $env:NUGET_PACKAGES, "$env:USERPROFILE\.nuget\packages",
         $env:npm_config_cache, "$env:LOCALAPPDATA\npm-cache", "$env:APPDATA\npm-cache",
@@ -183,8 +186,17 @@ function Get-PackageCacheFolders {
         $env:PIP_CACHE_DIR, "$env:LOCALAPPDATA\pip\Cache",
         $env:UV_CACHE_DIR, "$env:LOCALAPPDATA\uv\cache",
         $env:VCPKG_DEFAULT_BINARY_CACHE, "$env:LOCALAPPDATA\vcpkg\archives",
-        "$env:USERPROFILE\.m2\repository", "$env:USERPROFILE\.gradle\caches"
+        "$env:USERPROFILE\.m2\repository", "$env:USERPROFILE\.gradle\caches",
+        "$env:USERPROFILE\.cargo\registry", "$env:USERPROFILE\.cargo\git"
     )
+    # Gradle and Cargo homes hold more than caches (Cargo's bin holds installed tools), so
+    # only their cache sub-folders are excluded.
+    if ($env:GRADLE_USER_HOME) { $list += Join-Path $env:GRADLE_USER_HOME 'caches' }
+    if ($env:CARGO_HOME) { $list += (Join-Path $env:CARGO_HOME 'registry'), (Join-Path $env:CARGO_HOME 'git') }
+    # Maven's repository is a JVM option inside MAVEN_OPTS: -Dmaven.repo.local=PATH, maybe quoted
+    if ($env:MAVEN_OPTS -match '-Dmaven\.repo\.local=(?:"([^"]+)"|(\S+))') {
+        $list += if ($Matches[1]) { $Matches[1] } else { $Matches[2] }
+    }
     # pnpm without a configured store puts one at the root of each project drive. Fixed,
     # ready drives only: Test-Path on a disconnected network drive can hang for seconds.
     $list += [IO.DriveInfo]::GetDrives() | Where-Object { $_.DriveType -eq 'Fixed' -and $_.IsReady } |

@@ -1,5 +1,13 @@
 # Copilot usage and limits in T3 Code
 
+Part of the [t3-code-copilot](../SKILL.md) skill. Paths under `scripts/` are relative to the
+skill's folder.
+
+- [Why T3 shows nothing for Copilot](#why-t3-shows-nothing-for-copilot)
+- [Workaround: a local stand-in hub](#workaround-a-local-stand-in-hub): [set it up](#set-it-up),
+  [keep it running](#keep-it-running)
+- [Outside T3: a taskbar icon](#outside-t3-a-taskbar-icon)
+
 ## Why T3 shows nothing for Copilot
 
 T3 Code has no Copilot usage source (checked against the server bundle of T3 0.1.11,
@@ -25,19 +33,19 @@ URL, management key, optional label). T3 makes two management calls to it
    The hub is supposed to call `url` with that account's token; T3 then parses `body` as that
    provider's own usage response.
 
-[`scripts/copilot-usage-hub.ps1`](scripts/copilot-usage-hub.ps1) answers both on
+[`scripts/copilot-usage-hub.ps1`](../scripts/copilot-usage-hub.ps1) answers both on
 `http://localhost:8329`, reads the quota with `gh api /copilot_internal/user` and returns it as a
 Codex `wham/usage` response: one window, `used_percent = 100 - percent_remaining` of
 `premium_interactions`, `reset_at` from `quota_reset_date`, `limit_window_seconds` of 30 days
-(T3 calls anything of 43,200 minutes or more "Monthly"). With `-BudgetCredits <n>` it reports
-`credits_used / n` instead, for a cost centre with no quota (where `percent_remaining` says
+(T3 calls anything of 43,200 minutes or more "Monthly"). With `-BudgetCredits N` it reports
+`credits_used / N` instead, for a cost centre with no quota (where `percent_remaining` says
 nothing) or a budget of your own.
 
 Trade-offs to state up front:
 
 - **It shows under Codex.** A hub may only list `codex`, `claude`, `xai` or `antigravity` accounts
   and T3 files each under that provider. The label and the account's `email` field ("Copilot ·
-  `<login>`") are what tell it apart.
+  `LOGIN`") are what tell it apart.
 - **Two undocumented interfaces.** `/copilot_internal/user` is the editors' internal endpoint and
   T3's hub protocol is internal too; either can change in any release. If the bar goes blank after
   a T3 update, re-read `cliproxyApi.ts` in the new `server.asar`.
@@ -49,16 +57,16 @@ Trade-offs to state up front:
 1. **Pick the gh account(s).** Each `-GhConfigDir` is one account (see the `github-multi-account`
    skill for one config dir per account). Without it, the script uses gh's default config, so the
    machine-wide active account; that can change under it when someone runs `gh auth switch`.
-   Don't use `gh auth token -u <user>` to pin an account: it ignores `-u`. `GH_TOKEN` and
-   `GITHUB_TOKEN` override any config dir, so the script clears them for each config-dir call
-   (an identity hook may have set `GH_TOKEN` in the shell that starts it).
+   `gh auth token -u USER` only honours `-u` when `GH_TOKEN` and `GITHUB_TOKEN` are unset, so a
+   config dir is the more reliable pin. Those two variables override any config dir, so the
+   script clears them for each config-dir call (an identity hook may have set `GH_TOKEN` in the shell that starts it).
 2. **Start it** and check the startup line names the right login(s):
 
    ```powershell
-   pwsh -NoProfile -File <skill>\scripts\copilot-usage-hub.ps1 -GhConfigDir "$HOME\.gh-work"
+   pwsh -NoProfile -File SKILL_DIR\scripts\copilot-usage-hub.ps1 -GhConfigDir "$HOME\.gh-work"
    ```
 
-   `http://localhost:<port>/` needs no admin rights or URL ACL. The first run writes a random
+   `http://localhost:PORT/` needs no admin rights or URL ACL. The first run writes a random
    management key to `%LOCALAPPDATA%\copilot-usage-hub\management-key.txt`.
 3. **Check it** before touching T3:
 
@@ -94,7 +102,7 @@ next Store update deletes it, the shortcut then fails silently at logon, and T3 
 is stable too):
 
 ```powershell
-$s = '<skill>\scripts\copilot-usage-hub.ps1'
+$s = 'SKILL_DIR\scripts\copilot-usage-hub.ps1'   # full path to the skill's folder
 $pwsh = (Get-Command pwsh.exe).Source   # the alias for the Store install; never $PSHOME
 $lnk = (New-Object -ComObject WScript.Shell).CreateShortcut((Join-Path ([Environment]::GetFolderPath('Startup')) 'Copilot usage hub.lnk'))
 $lnk.TargetPath = "$env:WINDIR\System32\conhost.exe"
@@ -108,7 +116,7 @@ Stop it by finding the `pwsh.exe` whose command line contains `copilot-usage-hub
 
 ## Outside T3: a taskbar icon
 
-[`scripts/copilot-usage-tray.ps1`](scripts/copilot-usage-tray.ps1) shows the same quota as a
+[`scripts/copilot-usage-tray.ps1`](../scripts/copilot-usage-tray.ps1) shows the same quota as a
 notification-area icon that refreshes every 5 minutes. It is independent of the hub and of T3. The
 icon shows the percentage used, and its colour shows the pace against an even spread over the
 period's workdays: green on or under, orange above, red more than 10 points above. The tooltip
@@ -117,8 +125,8 @@ a cost centre with no quota, or for a budget of your own; with neither, it shows
 blue. The account is a gh config dir (`-GhConfigDir`), as for the hub.
 
 Install it as a startup item with
-[`scripts/install-copilot-usage-tray.ps1`](scripts/install-copilot-usage-tray.ps1)
-`-GhConfigDir "$HOME\.gh-work" [-BudgetCredits <n>]`; `-Remove` takes it away again.
+[`scripts/install-copilot-usage-tray.ps1`](../scripts/install-copilot-usage-tray.ps1)
+`-GhConfigDir "$HOME\.gh-work"`, optionally with `-BudgetCredits N`; `-Remove` takes it away again.
 
 Two traps it handles, both of which make the icon disappear after a PowerShell Store update:
 

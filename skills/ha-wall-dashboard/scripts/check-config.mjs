@@ -11,15 +11,17 @@ import { readFileSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
-import { resolveConnection, restGet, fail } from './lib/ha.mjs';
+import { resolveConnection, restGet, fail, printUsage } from './lib/ha.mjs';
 
 const { values: args } = parseArgs({
   options: {
+    help: { type: 'boolean', short: 'h', default: false },
     project: { type: 'string', default: '.' },
     url: { type: 'string' },
     offline: { type: 'boolean', default: false },
   },
 });
+if (args.help) printUsage(import.meta.url);
 
 const www = join(resolve(args.project), 'www');
 const load = async (rel) => import(pathToFileURL(join(www, rel)).href);

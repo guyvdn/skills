@@ -1,7 +1,8 @@
 ---
 name: t3-code-copilot
-description: 'Use this skill when someone wants to use GitHub Copilot CLI inside T3 Code, add Copilot (or any other ACP agent) as a T3 Code provider, or run Copilot CLI under a second GitHub account (a work, client or Enterprise Managed User account) without disturbing the account `gh` or another Copilot login uses. Covers adding Copilot as a local ACP command, the provider instance shape in T3''s settings.json, isolating the login with COPILOT_HOME, the token variables that silently override it, what the provider''s "Available" status and "Sign in" button do and do not mean, how to verify which account a thread really uses, why an MCP server works in the terminal but not in T3 or is "blocked by policy", and why T3 shows no Copilot usage or limits (with a local stand-in hub that feeds the premium-request quota into T3''s Limits view, and a taskbar icon that shows it outside T3).'
-version: 1.3.0
+description: 'Runs GitHub Copilot CLI inside T3 Code as a local ACP provider, signed in as a chosen GitHub account (work, client or Enterprise Managed User) kept apart from gh and other Copilot logins. Use when someone wants Copilot in T3 Code, to add Copilot or another ACP agent as a T3 provider, to run Copilot CLI under a second GitHub account, when a T3 Copilot thread uses the wrong account, when an MCP server works in the terminal but not in T3 or is "blocked by policy", or when T3 shows no Copilot usage or limits (includes a local hub for T3''s Limits view and a taskbar usage icon). Not for Claude threads in T3 that fail or never answer (use t3-code-provider-failures).'
+metadata:
+  version: "1.3.0"
 ---
 
 # GitHub Copilot CLI in T3 Code, on a chosen account
@@ -14,9 +15,9 @@ has moved.
 ## Copilot CLI login: what you need to know
 
 - Copilot CLI has **its own OAuth login**. It does **not** reuse `gh`'s active account. The list
-  of signed-in accounts lives in `<COPILOT_HOME>/config.json` (default `~/.copilot`). The token
+  of signed-in accounts lives in `COPILOT_HOME/config.json` (default `~/.copilot`). The token
   goes in the OS credential store, keyed by host and login (on Windows, Credential Manager
-  targets like `https://github.com:<login>.copilot-cli`). It goes in a plain-text file under
+  targets like `https://github.com:LOGIN.copilot-cli`). It goes in a plain-text file under
   the home only when there is no credential store.
 - **`GH_TOKEN`, `GITHUB_TOKEN` or `COPILOT_GITHUB_TOKEN` override the stored login.** If one is
   set in the environment T3 runs in, the agent uses that token's account, whatever you logged in as.
@@ -25,8 +26,8 @@ has moved.
   else picks that login up by accident.
 - The account needs a **Copilot seat** (personal or assigned by its org). Without one, login
   succeeds and every request fails with a no-access error.
-- Data-residency tenants (`<tenant>.ghe.com`): log in with
-  `copilot login --host https://<tenant>.ghe.com`. **Also** add `COPILOT_GH_HOST=<tenant>.ghe.com`
+- Data-residency tenants (`TENANT.ghe.com`): log in with
+  `copilot login --host https://TENANT.ghe.com`. **Also** add `COPILOT_GH_HOST=TENANT.ghe.com`
   to the T3 provider instance's environment, next to `COPILOT_HOME`. It affects Copilot only and
   leaves `gh` alone. It is unverified whether a `--host` login remembers its host on its own, and
   without the variable the agent T3 launches may default to github.com.
@@ -36,8 +37,9 @@ has moved.
 
 | About to… | Read |
 |---|---|
-| show Copilot usage or limits in T3, which has no Copilot source | [usage-limits.md](usage-limits.md) |
-| show Copilot usage as a taskbar icon, or find out why that icon or the hub vanished after a PowerShell update | [usage-limits.md](usage-limits.md#outside-t3-a-taskbar-icon) |
+| show Copilot usage or limits in T3, which has no Copilot source | [references/usage-limits.md](references/usage-limits.md) |
+| show Copilot usage as a taskbar icon, or find out why that icon or the hub vanished after a PowerShell update | [references/usage-limits.md](references/usage-limits.md#outside-t3-a-taskbar-icon) |
+| add an MCP server for a T3 Copilot instance, or one is missing or "blocked by policy" | [references/mcp-servers.md](references/mcp-servers.md) |
 
 ## Setup
 
@@ -56,9 +58,9 @@ The CLI must support `--acp`. All three token variables should be `False`.
 
 | Field | Value |
 |---|---|
-| Executable | Full, literal path to `copilot.exe`. For winget: `C:\Users\<you>\AppData\Local\Microsoft\WinGet\Links\copilot.exe` |
+| Executable | Full, literal path to `copilot.exe`. For winget: `C:\Users\YOU\AppData\Local\Microsoft\WinGet\Links\copilot.exe` |
 | Arguments | `--acp`, one argument per row |
-| Environment | `COPILOT_HOME` = a dedicated folder, e.g. `C:\Users\<you>\.copilot-<account>` |
+| Environment | `COPILOT_HOME` = a dedicated folder, e.g. `C:\Users\YOU\.copilot-ACCOUNT` |
 | Display name | Something that names the account, e.g. `Copilot (Work)` |
 
 T3 launches the executable **directly, without a shell**: no `~`, no `%VAR%`, no `$env:`
@@ -71,7 +73,7 @@ command is the simpler choice if you already keep a Copilot CLI install up to da
 
 **Scripted alternative: edit `settings.json`.** The provider list lives in
 `~/.t3/userdata/settings.json` under `providerInstances`. Back it up first. This shape was read
-from T3's source and accepted by T3 0.1.8, which kept the entry and listed the provider. Restart T3
+from T3's source and accepted by T3 0.1.8 (last checked version for this shape), which kept the entry and listed the provider. Restart T3
 if it doesn't appear.
 
 ```powershell
@@ -100,7 +102,7 @@ code they can enter in whichever browser window is signed in as the target accou
 the browser silently authorizing the default account:
 
 ```bash
-COPILOT_HOME=/c/Users/<you>/.copilot-work copilot login --device-code
+COPILOT_HOME=/c/Users/YOU/.copilot-work copilot login --device-code
 ```
 
 ```powershell
@@ -108,7 +110,7 @@ $env:COPILOT_HOME = "$HOME\.copilot-work"; copilot login --device-code; Remove-I
 ```
 
 Without the `Remove-Item`, every later `copilot` run in that terminal would use the work home.
-A successful login ends with `Signed in successfully as <login>.`
+A successful login ends with `Signed in successfully as LOGIN.`
 
 ### 4. Verify
 
@@ -132,23 +134,8 @@ Get-Content "$HOME\.copilot\config.json"        # the default home: unchanged
 - Before that first thread, T3's logs didn't mention the new instance, so they can't confirm
   anything until a thread has run.
 
-## MCP servers
-
-- Copilot loads MCP servers itself; T3 is not involved. User servers live in
-  **`<COPILOT_HOME>/mcp-config.json`**, so they are per home: a server added with a plain
-  `copilot mcp add` lands in `~/.copilot` and the T3 instance never sees it. Add it with the same
-  home: `$env:COPILOT_HOME = "$HOME\.copilot-work"; copilot mcp add --transport http <name> <url>`.
-  Workspace servers (`.mcp.json` or `.github/mcp.json` in the repo) load in any home, once
-  that home trusts the folder. `.vscode/mcp.json` is not read.
-- Sign in to an OAuth server once from an interactive `copilot` run with that home
-  (`/mcp auth <name>`), not from a T3 thread. Don't count on a sign-in made under another home.
-- **The org's Copilot policy can block every third-party server** for that seat: *"Third-party MCP
-  servers are disabled by your organization's Copilot policy"* or *"blocked by policy: '<name>'
-  (Could not verify server against any configured registry)"*. Nothing local fixes that. Either an
-  org admin allows MCP or adds the server to its registry, or a skill calls the service's REST API
-  instead (seen 2026-11-10).
-
 ## Known issue
 
 A Copilot run can stay at **Working** while a background shell it started is still running:
-https://github.com/pingdotgg/t3code/issues/27301
+https://github.com/pingdotgg/t3code/issues/27301 (check whether it is still open before
+citing it).

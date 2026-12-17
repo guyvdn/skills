@@ -1,7 +1,13 @@
 # Updates & backups
 
-Part of the [ubuntu-home-server](../SKILL.md) skill. Placeholders (`<USER>`, `<SERVER_IP>`, …) are
-listed there; the real values are in the private global `CLAUDE.md`.
+Part of the [ubuntu-home-server](../SKILL.md) skill. Placeholders (`USER`, `SERVER_IP`, …) are
+listed there; the real values are in the private instructions file.
+
+- [Automatic updates](#automatic-updates)
+- [Backups (restic to a local SD card)](#backups-restic-to-a-local-sd-card)
+- [Second target: an SMB share on another device](#second-target-an-smb-share-on-another-device)
+- [Off-box target for Home Assistant's backups (Samba)](#off-box-target-for-home-assistants-backups-samba)
+- [A share for Windows PCs (mapped drive letter)](#a-share-for-windows-pcs-mapped-drive-letter)
 
 Unattended upgrades and reboots, restic to the SD card plus a second repository on an SMB
 share elsewhere on the LAN, the Samba share that takes Home Assistant's backups off its
@@ -25,7 +31,7 @@ Unattended-Upgrade::Automatic-Reboot-Time "05:00";
 
 Verify with `sudo unattended-upgrade --dry-run --debug | grep "Allowed origins"`. The reboot
 time is in the box's own time zone, which defaults to UTC. Set the local one with
-`sudo timedatectl set-timezone Europe/Brussels`, which also puts log and dashboard
+`sudo timedatectl set-timezone Region/City`, which also puts log and dashboard
 timestamps in local time. Pick a reboot time after every nightly job has finished: the
 backup runs at 03:00, and an app's own nightly batch (one starts at 03:30 and runs 20+
 minutes) would be cut off by a 04:00 reboot, hence 05:00. A few updates that remain are
@@ -35,9 +41,9 @@ policy on Claude's behalf, so the human runs it.
 
 ## Backups (restic to a local SD card)
 
-Convention: **every app lives in `/srv/<app>`**, with its compose file plus bind-mounted
+Convention: **every app lives in `/srv/APP`**, with its compose file plus bind-mounted
 data (not named volumes), so one backup path covers all apps. A database that can't be
-copied while live gets a `/srv/<app>/backup-pre.sh` that dumps it first.
+copied while live gets a `/srv/APP/backup-pre.sh` that dumps it first.
 
 - **Card:** leave it FAT32, so that if the server dies you can restore the card on a Windows
   PC with `restic.exe`. restic works fine on vfat. Mount it by UUID in fstab with
@@ -82,40 +88,40 @@ that really matters.
 Any always-on SMB share elsewhere on the LAN (a NAS, or a USB drive on a media player such as
 an NVIDIA Shield) gives a copy that survives the laptop dying with its card inside. It's
 still in the same house, so it's not off-site. Bonus: a Windows PC that already uses the
-share can restore from it with `restic.exe -r \\<host>\<share>\<repo>` without the card.
+share can restore from it with `restic.exe -r \\HOST\SHARE\REPO` without the card.
 
 - **Give it its own repository, and back up into both directly.** Don't `restic copy` from
   the card, or a dead card stops both. Initialise it with
-  `restic init -r /mnt/<target>/<repo> --from-repo /mnt/backup/restic --from-password-file
+  `restic init -r /mnt/TARGET/REPO --from-repo /mnt/backup/restic --from-password-file
   /etc/restic/password --copy-chunker-params`: same password (one secret to keep off the box),
   same chunker, so a later `restic copy` still deduplicates. It can keep a longer history
   than the card (e.g. 14 daily / 8 weekly / 24 monthly).
-- **Probe the dialect first:** `smbclient -N -L //<ip> --option="client min protocol=SMB3_11"
+- **Probe the dialect first:** `smbclient -N -L //IP --option="client min protocol=SMB3_11"
   --option="client max protocol=SMB3_11"`. "Anonymous login successful" followed by
   `NT_STATUS_ACCESS_DENIED` means it speaks 3.1.1 and refuses guests, which is what you want.
   The box often can't resolve the device's name (no mDNS/NetBIOS client), so use its IP and give
   it a DHCP reservation.
 - **Credentials:** `apt-get install cifs-utils`, then a root-only file
-  `/etc/restic/<target>-smb` (`username=…` / `password=…`, 600), written by piping the
+  `/etc/restic/TARGET-smb` (`username=…` / `password=…`, 600), written by piping the
   clipboard over SSH so the password never appears in a transcript.
 - **Mount it only for the backup.** fstab entry with
   `noauto,nofail,_netdev,credentials=…,vers=3.1.1,seal,uid=0,gid=0,file_mode=0600,dir_mode=0700,noperm`.
-  The job mounts it (`timeout 60 mount /mnt/<target>`) and a `trap … EXIT` unmounts it. A
+  The job mounts it (`timeout 60 mount /mnt/TARGET`) and a `trap … EXIT` unmounts it. A
   permanent mount would show up in Glances (and so in Home Assistant) as a new disk, and a
   device that sleeps or is unplugged would leave a dead mount behind. `seal` enforces SMB
   encryption; check it with `grep -i encrypt /proc/fs/cifs/DebugData` while it's mounted.
 - **One target failing must not skip the other.** Put the restic steps in a function per
   repository, run each target as `set +e; ( set -e; "$target" ) 2>&1 | tee "$log";
   rc=${PIPESTATUS[0]}; set -e`, collect the failures, and end with
-  `echo "FAILED <target>: <last line>" >&2; exit 1`. Calling it as `( … ) || …` would silently
+  `echo "FAILED TARGET: LAST_LINE" >&2; exit 1`. Calling it as `( … ) || …` would silently
   switch `set -e` off inside the subshell. The wrapper already reports the last line, so the
   HA alert names the target with no change on the HA side.
 - **Unit:** `RequiresMountsFor=/mnt/backup` stops the whole job when the card is missing,
   so the second target never runs. Use `WantsMountsFor=/mnt/backup` (systemd 256+); the
   script's own `mountpoint` check reports the missing card.
-- **Prove it:** run the service once, then `ip route add blackhole <ip>/32`, run `backup-run`
+- **Prove it:** run the service once, then `ip route add blackhole IP/32`, run `backup-run`
   directly (not the wrapper, which would alert the phone), expect exit 1, the card's
-  snapshot saved and `FAILED <target>: …` as the last line, then `ip route del` it. Restore a
+  snapshot saved and `FAILED TARGET: …` as the last line, then `ip route del` it. Restore a
   file from the new repository.
 
 ## Off-box target for Home Assistant's backups (Samba)
@@ -147,7 +153,7 @@ write and delete a file) and check `sudo smbstatus -b` shows SMB3 with encryptio
 - **The encryption key is the backup.** HA encrypts backups by default; without the key
   from its emergency kit, these files can't be restored.
 - If a freshly set password is refused from Windows, test it on the box first
-  (`smbclient //localhost/<share> -A <credfile>` with the file in `/dev/shm`, deleted
+  (`smbclient //localhost/SHARE -A CREDFILE` with the file in `/dev/shm`, deleted
   straight after) to tell a wrong password from a client-side problem.
 
 ## A share for Windows PCs (mapped drive letter)
@@ -157,19 +163,19 @@ files instead of OneDrive or Google Drive, for example. One system user and one 
 purpose, so a leaked login opens nothing else:
 
 ```bash
-sudo useradd --system --no-create-home --shell /usr/sbin/nologin <shareuser>
-sudo install -d -o <shareuser> -g <shareuser> -m 700 /srv/<share>
+sudo useradd --system --no-create-home --shell /usr/sbin/nologin SHAREUSER
+sudo install -d -o SHAREUSER -g SHAREUSER -m 700 /srv/SHARE
 sudo cp -n /etc/samba/smb.conf /etc/samba/smb.conf.bak-$(date +%F)
-printf '\n[<share>]\n   comment = <what it holds>\n   path = /srv/<share>\n   valid users = <shareuser>\n   read only = no\n   create mask = 0600\n   directory mask = 0700\n' | sudo tee -a /etc/samba/smb.conf >/dev/null
+printf '\n[SHARE]\n   comment = WHAT_IT_HOLDS\n   path = /srv/SHARE\n   valid users = SHAREUSER\n   read only = no\n   create mask = 0600\n   directory mask = 0700\n' | sudo tee -a /etc/samba/smb.conf >/dev/null
 sudo testparm -s >/dev/null && sudo smbcontrol smbd reload-config   # existing sessions stay up
 ```
 
 - **The password**: generate it on the Windows side into a temp file (`umask 077`), send it
   as SSH stdin and set it with `IFS= read -r pw || [ -n "$pw" ]; printf '%s\n%s\n' "$pw"
-  "$pw" | sudo smbpasswd -s -a <shareuser>`. The `|| [ -n "$pw" ]` matters: the file has no
+  "$pw" | sudo smbpasswd -s -a SHAREUSER`. The `|| [ -n "$pw" ]` matters: the file has no
   trailing newline, so a bare `read` returns 1 and `set -e` aborts before `smbpasswd`.
-- **Store it on each PC**: `cmdkey /add:<SERVER_IP> /user:<shareuser> /pass:<pw>`, then
-  `net use F: \\<SERVER_IP>\<share> /persistent:yes`. Over SSH both must run **in the user's
+- **Store it on each PC**: `cmdkey /add:SERVER_IP /user:SHAREUSER /pass:PW`, then
+  `net use F: \\SERVER_IP\SHARE /persistent:yes`. Over SSH both must run **in the user's
   desktop session** (an SSH login is its own logon session, and a drive mapped there never
   shows in Explorer): use a one-shot scheduled task with `-LogonType Interactive`, see the
   `windows-ssh-admin` skill.

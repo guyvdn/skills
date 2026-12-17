@@ -1,12 +1,30 @@
 ---
 name: windows-defender-dev
-description: 'Use this skill only when the user explicitly asks to configure Windows Defender exclusions for a developer machine — covers Visual Studio 2022 (v17) and 2026 (v18), VS Code, JetBrains Rider, .NET SDK, NuGet, MSBuild, SSMS, and user-supplied project folders. Idempotent, safe to re-run.'
-version: 1.1.0
+description: 'Adds Microsoft Defender path and process exclusions for developer tools on C: (Visual Studio 2022/2026, VS Code, JetBrains Rider, .NET SDK, NuGet, MSBuild, SSMS) and for project folders the user names, and finds bogus quoted exclusions left by earlier runs. Use only when the user explicitly asks to add, check or fix Windows Defender exclusions for development, or blames Defender for slow builds or IntelliSense lag. Not for folders on a Dev Drive, which rely on performance mode instead (use windows-dev-drive), nor for general slowness or high MsMpEng CPU (use windows-perf).'
+metadata:
+  version: "1.1.0"
 ---
 
 # Windows Defender Exclusions for Developers
 
 Configure Windows Defender to stop scanning build output, compiler processes, and IDE caches — the main cause of slow builds and IntelliSense lag on Windows.
+
+Paths under `scripts/` are relative to this skill's folder: run them by full path, or from that folder.
+
+## What this costs
+
+An exclusion is not a speed-up for free: it switches scanning **off**, it does not defer it.
+
+- A **path exclusion** means nothing written under that folder is scanned. Several of the
+  paths below are user-writable (`%LOCALAPPDATA%\Temp\VS`, `%APPDATA%\Code`,
+  `%USERPROFILE%\.vscode\extensions`, the NuGet caches), so a malicious package or extension
+  landing there is not caught on write.
+- A **process exclusion** by bare name (`Code.exe`, `testhost.exe`) skips scanning of the files
+  that process opens, and it applies to any process with that name, wherever it runs from.
+
+Tell the user this before applying, and prefer a Dev Drive with performance mode for source
+and package caches: it defers scans instead of skipping them (see the `windows-dev-drive` skill,
+https://github.com/guyvdn/skills/tree/main/skills/windows-dev-drive).
 
 ## Step 1 — Ask for project folders
 
@@ -19,30 +37,37 @@ Before applying, ask the user:
 > `Get-Volume | Where-Object FileSystemType -eq 'ReFS'`, then confirm it is *trusted* with
 > `fsutil devdrv query D:` (elevated) — it should print "This is a trusted developer volume"
 > and list `WdFilter` among the attached filters. An untrusted ReFS volume gets full
-> synchronous scanning. See the [windows-dev-drive](../windows-dev-drive/) skill. Tool paths
+> synchronous scanning. See the `windows-dev-drive` skill
+> (https://github.com/guyvdn/skills/tree/main/skills/windows-dev-drive). Tool paths
 > on `C:` (below) are still worth excluding.
 
 ## Step 2 — Run the script
 
-Requires admin PowerShell. Interactive (prompts for folders):
+Requires an elevated session (`#Requires -RunAsAdministrator`). It never prompts: pass the
+folders with `-ProjectFolders`, or `-NoProjectFolders` to add only the tool paths. With neither,
+it stops with an error and changes nothing.
 
-```powershell
-powershell -ExecutionPolicy Bypass -File scripts/Set-DefenderExclusions.ps1
-```
-
-Or pass folders directly (non-interactive):
+From an elevated PowerShell:
 
 ```powershell
 powershell -ExecutionPolicy Bypass -Command "& './scripts/Set-DefenderExclusions.ps1' -ProjectFolders 'D:\projects','D:\source'"
+powershell -ExecutionPolicy Bypass -File scripts/Set-DefenderExclusions.ps1 -NoProjectFolders
+```
+
+From an unelevated agent shell, use Windows `sudo` (Windows 11 24H2+, enabled in Settings ▸
+System ▸ Advanced), one UAC prompt per call, with the script's full path:
+
+```powershell
+sudo pwsh -NoProfile -ExecutionPolicy Bypass -Command "& 'FULL_PATH\scripts\Set-DefenderExclusions.ps1' -ProjectFolders 'D:\projects','D:\source'"
 ```
 
 The script is idempotent — safe to re-run, skips already-present exclusions.
 
 > `-ProjectFolders` takes an array, so it needs `-Command` rather than `-File`. With
 > `powershell -File`, `-ProjectFolders "D:\a","D:\b"` binds as a **single** string with the
-> quotes embedded, and you get one bogus exclusion path instead of two. Since 1.1.0 the
-> script splits such a value back into separate paths, and warns about any existing entry
-> left by an older run; `-Command` is still the form to use.
+> quotes embedded, which Defender would store as one bogus path. The script splits such a
+> value back into separate paths and warns about any existing bogus entry; `-Command` is
+> still the form to use.
 
 ## Step 3 — Verify
 
@@ -60,7 +85,8 @@ $p.ExclusionPath | Where-Object { $_ -match '"' }   # must print nothing
 
 An entry with quotes inside it (`"D:\a","D:\b"`) is one bogus path from an older `-File`
 run. It matches nothing, so it excludes nothing; remove it with
-`Remove-MpPreference -ExclusionPath '<the entry exactly as printed>'`.
+`Remove-MpPreference -ExclusionPath 'ENTRY_AS_PRINTED'` (elevated), pasting the entry
+exactly as printed, quotes included.
 
 ## What the script adds
 

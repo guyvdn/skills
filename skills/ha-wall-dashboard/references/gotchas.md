@@ -1,5 +1,12 @@
 # Gotchas
 
+- [Network and origin](#network-and-origin)
+- [Caching](#caching)
+- [Data from Home Assistant](#data-from-home-assistant)
+- [Layout and CSS](#layout-and-css)
+- [Touch and the tablet](#touch-and-the-tablet)
+- [Windows-specific](#windows-specific)
+
 Each of these was hit on a real wall dashboard, and most cost an evening.
 The starter already handles all of them. This file is here so nobody undoes the
 handling while "cleaning up", and so new panels don't reintroduce them.

@@ -6,26 +6,27 @@ what to do once you have one.
 ## Step 5 — Disable the offending service
 
 ```powershell
-Stop-Service <ServiceName> -Force
-Set-Service <ServiceName> -StartupType Disabled
+Stop-Service SERVICE_NAME -Force
+Set-Service SERVICE_NAME -StartupType Disabled
 ```
 
 If the process lingers after stopping the service:
 
 ```powershell
-taskkill /PID <pid> /F
+taskkill /PID 12345 /F
 ```
 
 ## Step 6 — Run the cleanup script
 
 Disables known CPU-hungry and telemetry services and removes unnecessary startup
-items. Requires admin PowerShell:
+items. It needs admin: with Windows sudo, run it from an unelevated shell by its full path
+(replace `SKILL_DIR` with this skill's folder), one UAC prompt per run:
 
 ```powershell
-powershell -ExecutionPolicy Bypass -File scripts/Disable-UnnecessaryServices.ps1
+sudo pwsh -NoProfile -ExecutionPolicy Bypass -File "SKILL_DIR\scripts\Disable-UnnecessaryServices.ps1"
 
 # also disable IIS (opt-in; see the note below)
-powershell -ExecutionPolicy Bypass -File scripts/Disable-UnnecessaryServices.ps1 -IncludeIIS
+sudo pwsh -NoProfile -ExecutionPolicy Bypass -File "SKILL_DIR\scripts\Disable-UnnecessaryServices.ps1" -IncludeIIS
 ```
 
 ### Services the script disables
@@ -49,7 +50,7 @@ powershell -ExecutionPolicy Bypass -File scripts/Disable-UnnecessaryServices.ps1
 | `W3SVC` (IIS) | Opt-in via `-IncludeIIS`. Many developer machines host sites on local IIS, and an idle W3SVC costs almost nothing. Do not disable it on a .NET box without asking. |
 
 Judge a service by its **display name and actual role**, not by the vendor prefix.
-Run `Get-Service <name> | Select-Object Name, DisplayName` before assuming "Intel" or
+Run `Get-Service SERVICE_NAME | Select-Object Name, DisplayName` before assuming "Intel" or
 "HP" means telemetry.
 
 ### Startup items the script removes
@@ -61,3 +62,13 @@ Run `Get-Service <name> | Select-Object Name, DisplayName` before assuming "Inte
 | `Adobe Acrobat Synchronizer` | Acrobat collaboration sync |
 | `StartLoad` | Yealink Wireless Presentation Pod |
 | `ClickShare` | Barco ClickShare presentation tool |
+
+### Notes on the script
+
+- Audio APO services (`SNAPOService`) are safe to disable even when using Bluetooth —
+  APO only affects the laptop's built-in audio pipeline.
+- To re-enable a service: `Set-Service -Name SERVICE_NAME -StartupType Automatic; Start-Service SERVICE_NAME`
+- Intel Analytics is resolved automatically by DisplayName pattern — no manual action
+  needed if the service is not present on a given machine.
+- Both `HKCU` and `HKLM` startup entries are checked. `HKLM` writes are allowed because
+  the script already enforces admin elevation.

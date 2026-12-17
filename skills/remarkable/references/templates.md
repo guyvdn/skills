@@ -1,5 +1,12 @@
 # Making template PDFs for the tablet
 
+- [The page size, and why it is that number](#the-page-size-and-why-it-is-that-number)
+- [Design rules for e-ink](#design-rules-for-e-ink)
+- [The spec format](#the-spec-format)
+- [It refuses to overflow](#it-refuses-to-overflow)
+- [Checking one before you commit to it](#checking-one-before-you-commit-to-it)
+- [Two ways to use one: PDF, or a real template](#two-ways-to-use-one-pdf-or-a-real-template)
+
 ## The page size, and why it is that number
 
 ```
@@ -120,7 +127,7 @@ this guard during development.
 ## Checking one before you commit to it
 
 ```bash
-python make_template.py templates/standup.json -o out/standup.pdf --pages 1 --preview out/standup.png
+python scripts/make_template.py templates/standup.json -o out/standup.pdf --pages 1 --preview out/standup.png
 ```
 
 Then look at the PNG. Worth checking: nothing is clipped at the bottom, the
@@ -233,11 +240,11 @@ it, so backups must not live there — the installer keeps them in
 #### Generate and install
 
 ```bash
-python make_template.py templates/standup.json -o out/standup.pdf --template out/Standup.template
+python scripts/make_template.py templates/standup.json -o out/standup.pdf --template out/Standup.template
 ```
 
 ```powershell
-.\Install-RemarkableTemplate.ps1 -Template .\out\Standup.template -Password '<from the device>'
+.\scripts\Install-RemarkableTemplate.ps1 -Template .\out\Standup.template -Password 'DEVICE_PASSWORD'
 ```
 
 `--png` and `--svg` still exist for older firmware that wants an image; on 3.20+
@@ -265,11 +272,11 @@ sits under `src/entry/` in xochitl. It is four files in
 anywhere**:
 
 ```
-<uuid>.metadata               {"type": "TemplateType", "visibleName": "Standup",
+UUID.metadata                 {"type": "TemplateType", "visibleName": "Standup",
                                "source": "com.remarkable.methods", ...}
-<uuid>.content                {}
-<uuid>.template               the DSL, plus base64 iconData
-<uuid>.thumbnails/1-0-1.svg   the same 150x200 icon, unencoded
+UUID.content                  {}
+UUID.template                 the DSL, plus base64 iconData
+UUID.thumbnails/1-0-1.svg     the same 150x200 icon, unencoded
 ```
 
 `iconData` is a base64 150x200 SVG shown in the picker — a *schematic* of the
@@ -286,9 +293,9 @@ ssh root@10.11.99.1 'grep -l TemplateType /home/root/.local/share/remarkable/xoc
 ```
 
 ```powershell
-.\Add-RemarkableCustomTemplate.ps1 -Template .\out\Standup.template -Password '<from the device>'
-.\Add-RemarkableCustomTemplate.ps1 -List -Password '<...>'
-.\Add-RemarkableCustomTemplate.ps1 -Name Standup -Uninstall -Password '<...>'
+.\scripts\Add-RemarkableCustomTemplate.ps1 -Template .\out\Standup.template -Password 'DEVICE_PASSWORD'
+.\scripts\Add-RemarkableCustomTemplate.ps1 -List -Password 'DEVICE_PASSWORD'
+.\scripts\Add-RemarkableCustomTemplate.ps1 -Name Standup -Uninstall -Password 'DEVICE_PASSWORD'
 ```
 
 #### The legacy route, for reference

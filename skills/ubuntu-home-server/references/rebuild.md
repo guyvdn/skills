@@ -1,21 +1,33 @@
 # Rebuild: from installer USB to a networked box
 
-Part of the [ubuntu-home-server](../SKILL.md) skill. Placeholders (`<USER>`, `<SERVER_IP>`, …) are
-listed there; the real values are in the private global `CLAUDE.md`.
+Part of the [ubuntu-home-server](../SKILL.md) skill. Placeholders (`USER`, `SERVER_IP`, …) are
+listed there; the real values are in the private instructions file.
+
+- [Prerequisites (the Windows side)](#prerequisites-the-windows-side)
+- [1. Install from the USB](#1-install-from-the-usb)
+- [2. Find the box on the LAN (from Windows)](#2-find-the-box-on-the-lan-from-windows)
+- [3. First contact & installing your key](#3-first-contact--installing-your-key)
+- [4. Driving the box from Windows (sudo over paramiko)](#4-driving-the-box-from-windows-sudo-over-paramiko)
+  - [Then: go key-only with passwordless sudo](#then-go-key-only-with-passwordless-sudo)
+- [5. The core WiFi fix (netplan + networkd)](#5-the-core-wifi-fix-netplan--networkd)
+- [6. Make the fix survive reboot (cloud-init)](#6-make-the-fix-survive-reboot-cloud-init)
+- [7. Apply without killing your own session](#7-apply-without-killing-your-own-session)
+- [8. Pin the address (DHCP reservation)](#8-pin-the-address-dhcp-reservation)
+- [9. WiFi-only checkout](#9-wifi-only-checkout)
 
 Reads top to bottom, from a flashed installer USB to a verified WiFi-only server.
 
 ## Prerequisites (the Windows side)
 
 - **Git Bash** — its OpenSSH scripts cleanly (`ssh`, `ssh-keygen`, `ssh-keyscan`). Windows'
-  bundled `ssh.exe` also works here (no MAC-algorithm workaround needed, unlike the Pi).
+  bundled `ssh.exe` also works here (no MAC-algorithm workaround needed).
 - **Python + paramiko** for scripted password-sudo (Windows OpenSSH can't answer a password
   prompt non-interactively, and there's no `sshpass`/`plink`):
   ```bash
-  python -m pip install --user paramiko
+  python -m pip install --user paramiko==5.1.0
   ```
 - An existing SSH keypair to install on the box (reusing an existing deploy key is fine; the
-  specific key path is in the private `CLAUDE.md`).
+  specific key path is in the private instructions file).
 
 ## 1. Install from the USB
 
@@ -39,7 +51,7 @@ matter:
 The box comes up with a DHCP address you don't know yet. Scan the **whole subnet** for SSH
 servers and read their banners; the Ubuntu box identifies itself. Check the prefix length
 first (`Get-NetIPAddress -AddressFamily IPv4`): a `/23` is two `/24`s, so list both third
-octets in `$thirds`. Set the two variables to the values from the private `CLAUDE.md` and run
+octets in `$thirds`. Set the two variables to the values from the private instructions file and run
 the block as one call:
 
 ```powershell
@@ -64,7 +76,7 @@ up:
 ```powershell
 $net = '192.168.1'   # the /24 the box was last seen in
 1..254 | ForEach-Object -Parallel { $null = Test-Connection "$using:net.$_" -Count 1 -TimeoutSeconds 1 -Quiet } -ThrottleLimit 128 | Out-Null
-Get-NetNeighbor -AddressFamily IPv4 | Where-Object LinkLayerAddress -eq '<MAC>'
+Get-NetNeighbor -AddressFamily IPv4 | Where-Object LinkLayerAddress -eq 'MAC'
 ```
 
 ---
@@ -75,23 +87,23 @@ First login is password-based. Confirm which auth methods are offered, then inst
 so everything afterward is key-based (far more robust — see the clipboard note in §4):
 
 ```bash
-ssh-copy-id -i <KEY>.pub <USER>@<SERVER_IP>
+ssh-copy-id -i KEY.pub USER@SERVER_IP
 # then verify:
-ssh -i <KEY> -o BatchMode=yes <USER>@<SERVER_IP> 'echo ok as $(whoami)'
+ssh -i KEY -o BatchMode=yes USER@SERVER_IP 'echo ok as $(whoami)'
 ```
 
 If `ssh-copy-id` isn't available from your shell, append the `.pub` line to
 `~/.ssh/authorized_keys` over a password session (paramiko can do this — see §4).
 
 **`known_hosts` staleness (bites after any IP change / DHCP reuse):** if SSH fails with
-`Host key verification failed` — or a confusing `Connection closed by <ip> port 22` right
+`Host key verification failed` — or a confusing `Connection closed by IP port 22` right
 after the box changed address — the IP is remembered against a *different* device's key.
 Clear it and reconnect:
 
 ```bash
-ssh-keygen -R <SERVER_IP>
+ssh-keygen -R SERVER_IP
 # sanity-check the box presents the SAME key on each of its addresses:
-ssh-keyscan -t ed25519 <SERVER_IP> 2>/dev/null | ssh-keygen -lf -
+ssh-keyscan -t ed25519 SERVER_IP 2>/dev/null | ssh-keygen -lf -
 ```
 
 ---
@@ -104,8 +116,8 @@ with `sudo -S` and feed the password on stdin.
 
 ```python
 import sys, base64, os, paramiko
-HOST, USER = "<SERVER_IP>", "<USER>"
-KEY = os.path.expanduser("<KEY>")
+HOST, USER = "SERVER_IP", "USER"
+KEY = os.path.expanduser("KEY")
 pw = sys.stdin.readline().rstrip("\r\n")      # password read from clipboard, in memory only
 
 c = paramiko.SSHClient()
@@ -147,7 +159,7 @@ Key rules, each learned the hard way:
   `SYSTEMD_PAGER=` / use `--no-pager` instead.
 - **base64-encode file bodies and scripts** you send over the channel (YAML, the SSID, the
   passphrase). It sidesteps every shell-quoting problem with special characters:
-  `echo <B64> | base64 -d > /etc/netplan/....yaml`.
+  `echo B64 | base64 -d > /etc/netplan/....yaml`.
 - A paramiko `AuthenticationException` is **identical for wrong-username and wrong-password**.
   Don't guess which, and never brute-force — confirm the exact user/password with the human.
 
@@ -155,20 +167,25 @@ Key rules, each learned the hard way:
 
 The clipboard routine above is only needed while bootstrapping. Once the box is reachable,
 switch it to **a dedicated key, NOPASSWD sudo and no password SSH**, and from then on it's
-plain `ssh -i <NEW_KEY> <USER>@<SERVER_IP> 'sudo …'`. With password login off, the key is the
+plain `ssh -i NEW_KEY USER@SERVER_IP 'sudo …'`. With password login off, the key is the
 security boundary. Give this box **its own key** and don't reuse a key that unlocks other
 machines, so a lost key exposes one machine only.
 
-The skill's `scripts/keys_only.py` does it in one run. The human runs it from the Claude Code prompt with
-`!`: auto mode blocks *Claude* from installing keys and granting root (it calls that
+The skill's [`scripts/keys_only.py`](../scripts/keys_only.py) does it in one run. The human runs it
+themselves: in the interactive Claude Code CLI with the `!` prefix (which exists only there),
+or in their own terminal (in T3 Code, Copilot or any other host). Claude Code's auto mode blocks *Claude* from installing keys and granting root (it calls that
 "unauthorized persistence"), and that decision rightly belongs to the human. Copy the sudo
 password to the clipboard, then **type or recall** the command. Pasting the command overwrites
 the clipboard, and sudo then fails with three "Authentication failed" messages, because it
 reads the next script lines as two more password attempts.
 
+In a terminal, from the skill's folder:
+
+```bash
+python scripts/keys_only.py SERVER_IP USER --bootstrap-key KEY --key ~/.ssh/NEW_KEY
 ```
-! python <skills>/ubuntu-home-server/scripts/keys_only.py <SERVER_IP> <USER> --bootstrap-key <KEY> --key ~/.ssh/<NEW_KEY>
-```
+
+In the interactive Claude Code CLI, the same line with `!` and a space in front.
 
 Each step checks its result before the next one can change access, and a re-run skips what's
 done: create the key → install it and test it → write the sudoers drop-in (checked with
@@ -186,7 +203,7 @@ You can't lock yourself out this way. A console login still takes the password, 
 **Symptom:** WiFi interface stays `DOWN`/`NO-CARRIER`; `netplan generate` fails with:
 
 ```
-ERROR: <WIFI_IFACE>: networkd backend does not support wifi with match:, only by interface name
+ERROR: WIFI_IFACE: networkd backend does not support wifi with match:, only by interface name
 ```
 
 **Cause:** subiquity writes the WiFi netdef in `/etc/netplan/00-installer-config.yaml` using
@@ -200,12 +217,12 @@ The working file looks like:
 network:
   version: 2
   wifis:
-    <WIFI_IFACE>:
+    WIFI_IFACE:
       dhcp4: true
       optional: true
       access-points:
-        "<SSID>":
-          password: "<WIFI_PASSPHRASE>"
+        "SSID":
+          password: "WIFI_PASSPHRASE"
 ```
 
 Edit it robustly — a `sed` under `set -e` once aborted silently and left the file unchanged,
@@ -213,6 +230,7 @@ so **always re-read the file after editing**. A small Python pass that strips th
 `match:` block by indentation is more reliable than line-delete regexes:
 
 ```python
+p = "/etc/netplan/00-installer-config.yaml"
 lines = open(p).read().splitlines(); out=[]; i=0
 while i < len(lines):
     ln=lines[i]; s=ln.strip()
@@ -259,9 +277,9 @@ get silence. Run it **detached**, logging to a file, then reconnect and read the
 setsid bash -c '
   netplan generate 2>&1
   netplan apply 2>&1
-  for i in $(seq 1 20); do ip -4 -br addr show <WIFI_IFACE> | grep -q "[0-9]" && break; sleep 2; done
-  { echo IFACE:; ip -br addr show <WIFI_IFACE>;
-    echo ROUTE:; ip route | grep <WIFI_IFACE>;
+  for i in $(seq 1 20); do ip -4 -br addr show WIFI_IFACE | grep -q "[0-9]" && break; sleep 2; done
+  { echo IFACE:; ip -br addr show WIFI_IFACE;
+    echo ROUTE:; ip route | grep WIFI_IFACE;
     echo PING:;  ping -c3 -W2 1.1.1.1;
     echo DNS:;   ping -c2 -W2 archive.ubuntu.com; } 
 ' >/tmp/np.log 2>&1 </dev/null &
@@ -270,11 +288,11 @@ setsid bash -c '
 Then, from Windows, wait and read it (key-based, no sudo needed for these reads):
 
 ```bash
-ssh -i <KEY> -o BatchMode=yes <USER>@<SERVER_IP> 'sleep 40; cat /tmp/np.log'
+ssh -i KEY -o BatchMode=yes USER@SERVER_IP 'sleep 40; cat /tmp/np.log'
 ```
 
 **Verification battery** — don't declare success on one check:
-`ip -br addr` (has an IP), `ip route | grep <WIFI_IFACE>` (default route via WiFi), raw ping
+`ip -br addr` (has an IP), `ip route | grep WIFI_IFACE` (default route via WiFi), raw ping
 `1.1.1.1` (connectivity), and a **DNS** ping like `archive.ubuntu.com` (resolution works).
 
 ---
@@ -288,7 +306,7 @@ But note two things seen on a consumer ISP gateway:
 
 - The router's **local admin UI may be firewalled off the WiFi segment** (ports 80/443/8080/
   8443 all closed from the client). In that case you manage reservations through the **ISP's
-  cloud portal / app**, not `http://<GATEWAY>`. The actual portal + menu path is in the
+  cloud portal / app**, not `http://GATEWAY`. The actual portal + menu path is in the
   private `CLAUDE.md`.
 - A reservation must sit **inside** the router's private DHCP pool. (The inverse rule applies
   only if you ever set a static IP *on the device itself* — that must sit *outside* the pool.)
@@ -298,7 +316,7 @@ After reserving: if the current lease already equals the reserved address, there
 do. Otherwise force a renew:
 
 ```bash
-sudo networkctl renew <WIFI_IFACE>     # or: sudo systemctl restart systemd-networkd
+sudo networkctl renew WIFI_IFACE     # or: sudo systemctl restart systemd-networkd
 ```
 
 **Static-in-netplan alternative** (if you can't do a reservation) — pick an address *outside*
@@ -306,9 +324,9 @@ the DHCP pool and add to the WiFi netdef:
 
 ```yaml
       dhcp4: false
-      addresses: [<STATIC_IP>/<PREFIX>]
-      routes: [{to: default, via: <GATEWAY>}]
-      nameservers: {addresses: [<GATEWAY>]}
+      addresses: [STATIC_IP/PREFIX]
+      routes: [{to: default, via: GATEWAY}]
+      nameservers: {addresses: [GATEWAY]}
 ```
 
 ---
@@ -320,7 +338,7 @@ fully up on its **WiFi** address (which is a *different* IP than the Ethernet on
 bookmarks):
 
 ```bash
-ssh -i <KEY> -o BatchMode=yes <USER>@<SERVER_IP> '
+ssh -i KEY -o BatchMode=yes USER@SERVER_IP '
   hostname; ip -br addr | grep -vE "^lo";
   ip route | grep default;
   ping -c2 -W2 archive.ubuntu.com | tail -2'

@@ -1,13 +1,19 @@
 # Maintaining a running dashboard
 
+- [Common changes (config only)](#common-changes-config-only)
+- [New entities in HA](#new-entities-in-ha)
+- [New panel types (code)](#new-panel-types-code)
+- [Upgrading to a newer starter](#upgrading-to-a-newer-starter)
+- [Troubleshooting](#troubleshooting)
+
 Start every maintenance session by reading the project's `DASHBOARD.md`, and end
 it by updating it. The loop for any change:
 
 ```
 edit www/dashboard.config.js (or code)
-  → node <skill>/scripts/check-config.mjs --project .
+  → node SKILL_DIR/scripts/check-config.mjs --project .
   → node --test www/tests/*.test.mjs
-  → node <skill>/scripts/deploy.mjs --project .
+  → node SKILL_DIR/scripts/deploy.mjs --project .
   → user reloads the tablet and looks
 ```
 
@@ -73,13 +79,13 @@ Services: `ctx.client.callService(domain, service, target, data)` (returns
 When this skill gets improvements:
 
 ```
-node <skill>/scripts/scaffold.mjs --to <project> --upgrade
+node SKILL_DIR/scripts/scaffold.mjs --to PROJECT_DIR --upgrade
 ```
 
 Starter files the user never touched are replaced. Files they edited are
-**kept** and listed: diff each against `<skill>/assets/starter/<file>`, merge
+**kept** and listed: diff each against `SKILL_DIR/assets/starter/FILE`, merge
 by hand, then run the tests. `--force` replaces edited files too, saving each
-local version next to it as `<file>.orig` (not deployed) so nothing is lost.
+local version next to it as `FILE.orig` (not deployed) so nothing is lost.
 `dashboard.config.js` and `config.local.js` are never touched. A new config option
 in the upgrade is opt-in. Mention it, don't apply it unasked.
 

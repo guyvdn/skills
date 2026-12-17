@@ -1,13 +1,21 @@
 ---
 name: windows-screen-off
-description: 'Use this skill only when the user explicitly asks to turn off the monitor(s) / screen(s) on Windows on demand — a keyboard shortcut, hotkey or one-off command that blanks every display without locking, sleeping or changing power settings.'
-version: 1.0.0
+description: 'Turns off every monitor on Windows on demand, without locking, sleeping or changing power settings: a one-off command or a global hotkey (default Ctrl+Alt+O) through a Start Menu shortcut. Use only when the user explicitly asks to blank or turn off the screen(s) or monitor(s) now, or wants a keyboard shortcut for it. Not for power-plan screen timeouts or a screen that dims by itself (windows-display-dimming).'
+metadata:
+  version: "1.0.0"
 ---
 
 # Windows screen off
 
 Turn every monitor off now, without locking the session or putting the PC to sleep. Any mouse
 move or key press wakes them. No admin needed.
+
+Paths under `scripts/` are relative to this skill's folder: run them by full path, or from that folder.
+
+| Script | Does |
+|---|---|
+| [scripts/Invoke-ScreenOff.ps1](scripts/Invoke-ScreenOff.ps1) | Turns the monitors off once |
+| [scripts/Install-ScreenOffShortcut.ps1](scripts/Install-ScreenOffShortcut.ps1) | Installs (or `-Uninstall`s) the global hotkey |
 
 ```powershell
 # Off, once

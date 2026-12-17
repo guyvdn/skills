@@ -1,7 +1,7 @@
 # Hardware & power
 
-Part of the [ubuntu-home-server](../SKILL.md) skill. Placeholders (`<USER>`, `<SERVER_IP>`, …) are
-listed there; the real values are in the private global `CLAUDE.md`.
+Part of the [ubuntu-home-server](../SKILL.md) skill. Placeholders (`USER`, `SERVER_IP`, …) are
+listed there; the real values are in the private instructions file.
 
 Laptop-as-server settings: lid, power loss, battery wear, GPU driver, disk size.
 
@@ -43,7 +43,7 @@ cat $d/pending_reboot                             # 1 → applies at next boot
 ```
 
 Reboot once, then confirm that it still reads `Enable` and `pending_reboot` is back to `0`.
-`ls $d` lists every other BIOS setting (Wake-on-LAN, boot order, Secure Boot …).
+`ls /sys/class/firmware-attributes/thinklmi/attributes` lists every other BIOS setting (Wake-on-LAN, boot order, Secure Boot …).
 
 ## Don't keep the battery at 100%
 
@@ -66,7 +66,7 @@ it down now, write `force-discharge` to `charge_behaviour`, then `auto` once it'
 
 `sudo ubuntu-drivers install --gpgpu` installs the headless `*-server-open` driver. Its
 kernel modules come prebuilt and signed by Canonical (`linux-modules-nvidia-*`), so you don't
-have to enroll a MOK key at the console. Then install `nvidia-utils-<ver>-server` to get
+have to enroll a MOK key at the console. Then install `nvidia-utils-VER-server` to get
 `nvidia-smi`. The modules may target a **newer kernel** that apt pulled in at the same
 time. That's fine: reboot into it. `sudo systemctl reboot` over SSH can take ~30 s to
 actually go down, so check `uptime -s` afterwards instead of trusting that SSH answered.

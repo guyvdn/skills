@@ -1,5 +1,14 @@
 # Story, audience and length
 
+- [Settle three things before the first slide](#settle-three-things-before-the-first-slide)
+- [A story, not a topic list](#a-story-not-a-topic-list)
+- [Plain words on the main path](#plain-words-on-the-main-path)
+- [Say each thing once](#say-each-thing-once)
+- [Examples the presenter can tell](#examples-the-presenter-can-tell)
+- [Be honest about simulated numbers](#be-honest-about-simulated-numbers)
+- [The author's content is the author's](#the-authors-content-is-the-authors)
+- [Review pass before handing it over](#review-pass-before-handing-it-over)
+
 When a deck built with this skill gets sent back, it is rarely the framework.
 The rework is almost always the **story**, **repetition**, or **pitching at
 the wrong audience**. Read this before writing the outline, not after the

@@ -1,7 +1,8 @@
 ---
 name: t3-code-provider-failures
-description: 'Use this skill when T3 Code shows "Provider turn failed", a Claude thread in T3 Code never answers after a message is sent, or thread titles and branch names stop being generated — especially right after restarting T3 Code or the PC, or after a Claude Code update. Covers reading T3 Code''s own logs to find which Claude Code executable a thread actually ran, the stale npm-installed Claude Code it silently falls back to, why `npm uninstall -g` reports "up to date" without removing it, and `node`, `npm` or `npx` failing or running an old version only inside T3 Code sessions.'
-version: 1.1.0
+description: 'Diagnoses and fixes Claude threads in T3 Code that fail or hang. Use when T3 Code shows "Provider turn failed", a Claude thread never answers after a message is sent, or thread titles and branch names stop being generated, especially right after restarting T3 Code or the PC or after a Claude Code update; also when node, npm or npx fail or run an old version only inside T3 Code sessions, or npm uninstall -g reports "up to date" without removing Claude Code. Covers reading T3 Code''s logs for the Claude Code executable a thread ran and removing the stale npm install it falls back to. Not for setting up Copilot or other ACP providers in T3 (use t3-code-copilot).'
+metadata:
+  version: "1.1.0"
 ---
 
 # T3 Code: "Provider turn failed"
@@ -26,7 +27,7 @@ cd ~/.t3/userdata/logs
 # 1. Which executable did each thread's sessions use?
 grep -ho '"pathToClaudeCodeExecutable":"[^"]*"' provider/events.*.log | sort | uniq -c
 # 2. What failed, and why?
-grep -h '"_tag":"Failure"' server.trace.ndjson server.trace.ndjson.1 \
+grep -h '"_tag":"Failure"' server.trace.ndjson* \
   | grep -o '"cause":".\{0,300\}' | sort | uniq -c
 ```
 
@@ -102,7 +103,7 @@ npm uninstall -g --prefix "$env:APPDATA\npm" node --dry-run
 ```
 
 If `npm` itself is the broken one, run nvm's directly:
-`& C:\nvm4w\nodejs\node.exe C:\nvm4w\nodejs\node_modules\npm\bin\npm-cli.js <args>`. Other
+`& C:\nvm4w\nodejs\node.exe C:\nvm4w\nodejs\node_modules\npm\bin\npm-cli.js ls -g --depth=0`. Other
 tools in the old prefix (CLIs installed there years ago) keep working once `node` resolves,
 so there is no need to empty the folder.
 

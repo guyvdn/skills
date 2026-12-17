@@ -1,5 +1,15 @@
 # Reading the pages
 
+- [The honesty rules](#the-honesty-rules)
+- [Reading order and batching](#reading-order-and-batching)
+- [What to transcribe versus describe](#what-to-transcribe-versus-describe)
+- [Layout on the page](#layout-on-the-page)
+- [Language](#language)
+- [Pages with a text layer](#pages-with-a-text-layer)
+- [When a page is unreadable](#when-a-page-is-unreadable)
+- [Searching across notebooks](#searching-across-notebooks)
+- [Summarising](#summarising)
+
 You are the OCR engine. These rules exist because the failure mode of handwriting
 transcription is not "it gave up" — it is **a fluent, confident, wrong reading that the
 user cannot detect**, because it is their own note and they trust it was copied.
@@ -84,12 +94,21 @@ annotated PDF, and it is invisible in the text layer.
 Do not push the DPI up and retry silently — say so. Re-render just those pages:
 
 ```bash
-python skills/remarkable/scripts/pdf_to_pages.py source.pdf --out pages-hi --pages 9,14-16 --dpi 250
+python scripts/pdf_to_pages.py source.pdf --out pages-hi --pages 9,14-16 --dpi 250
 ```
 
 If it is still unreadable at 250 DPI it is unreadable, full stop. Record it as
 `[illegible]` and move on. Two escalations is the limit — beyond that you are
 guessing with extra steps.
+
+## Searching across notebooks
+
+There is no server-side full-text search over handwriting — the tablet's
+`/search/{keyword}` endpoint is incomplete and does not cover ink. To answer
+"which notebook did I write about X in", export and transcribe the plausible
+candidates (filter with `-Match` on names first, and use the modified dates), then
+search the transcripts. Say plainly that this is what you are doing and roughly how
+many pages it will read, before doing it for a whole tablet.
 
 ## Summarising
 
@@ -108,3 +127,20 @@ and the useful output follows it:
   is the memory hook. Mark it done if it is ticked or struck through.
 - **Resist inventing significance.** A shopping list in the middle of architecture
   notes is a shopping list. Say so, or leave it out; do not theorise about it.
+
+### The `summary.md` structure
+
+`summary.md` structure — drop sections that have no content rather than padding them:
+
+- **What this notebook is** — one or two sentences, plus the date range if datable.
+- **Themes** — the 3–6 threads the notebook actually returns to, each with page refs.
+- **Decisions** — what was settled, with the page it was settled on.
+- **Actions / TODOs** — verbatim where possible, with page refs, flagged done if
+  struck through or ticked.
+- **Open questions** — things written with a question mark and never answered later
+  in the notebook. These are usually the most useful output and the easiest to miss.
+- **Names, dates, figures** — anything a search would need.
+- **Not readable** — every `[illegible]` with its page number, so the user knows
+  exactly what to go and look at themselves.
+
+Cite page numbers throughout (`p.12`). They are how the user gets back to the ink.

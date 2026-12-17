@@ -1,5 +1,11 @@
 # Deploying to Home Assistant
 
+- [Getting write access to `config/www`](#getting-write-access-to-configwww)
+- [The token, and the tablet's HA user](#the-token-and-the-tablets-ha-user)
+- [What `deploy.mjs` does](#what-deploymjs-does)
+- [Why the cache-busting is not optional](#why-the-cache-busting-is-not-optional)
+- [After deploying](#after-deploying)
+
 The dashboard is static files in HA's `config/www/<name>/`, which HA serves at
 `/local/<name>/`. No add-on, no integration, no HACS, no restart per deploy.
 

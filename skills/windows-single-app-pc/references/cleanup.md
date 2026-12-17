@@ -13,8 +13,8 @@ hanging uninstaller can't block the rest (`Start-Process … -PassThru` + `WaitF
 | NSIS (`uninstall.exe`, Steam, Synthesia, TeamViewer) | `/S` |
 | Inno Setup (`unins000.exe`) | `/VERYSILENT /SUPPRESSMSGBOXES /NORESTART` |
 | Chromium-style (`setup.exe --uninstall`, Copilot) | add `--force-uninstall` |
-| OneDrive (per user) | `%LOCALAPPDATA%\Microsoft\OneDrive\<ver>\OneDriveSetup.exe /uninstall /silent`, from an **elevated** session |
-| Store apps | `Get-AppxPackage -AllUsers -Name <n> \| Remove-AppxPackage -AllUsers`, plus `Remove-AppxProvisionedPackage -Online` |
+| OneDrive (per user) | `%LOCALAPPDATA%\Microsoft\OneDrive\VERSION\OneDriveSetup.exe /uninstall /silent`, from an **elevated** session |
+| Store apps | `Get-AppxPackage -AllUsers -Name PACKAGE_NAME \| Remove-AppxPackage -AllUsers`, plus `Remove-AppxProvisionedPackage -Online` |
 
 **Exit codes lie both ways; check the folder and the Uninstall key afterwards:**
 
@@ -24,7 +24,7 @@ hanging uninstaller can't block the rest (`Start-Process … -PassThru` + `WaitF
 - Overwolf's uninstaller returned 0 from an SSH session and removed nothing; delete its
   folder, its Run entry and its updater task by hand.
 - Steam's uninstaller removes the games under `steamapps` too; Epic's leaves its games
-  (`C:\Program Files\Epic Games\<game>`) behind.
+  (`C:\Program Files\Epic Games\GAME`) behind.
 - An uninstaller that wants elevation raises a UAC prompt in the user's session and waits
   forever. Run it from an elevated session instead; never kill `consent.exe`.
 
@@ -42,7 +42,7 @@ hanging uninstaller can't block the rest (`Start-Process … -PassThru` + `WaitF
 - Defender stays on: `Set-MpPreference -EnableLowCpuPriority $true -ScanAvgCPULoadFactor 25`.
 - Some keys refuse even an admin (24H2 protected `Policies\Microsoft\Dsh` for widgets;
   removing `MicrosoftWindows.Client.WebExperience` removes widgets anyway), and the
-  per-user `\SoftLanding\<SID>\` tasks deny disabling (the policy covers them).
+  per-user `\SoftLanding\SID\` tasks deny disabling (the policy covers them).
 
 ## OEM scheduled tasks: disable selectively
 
@@ -59,7 +59,7 @@ root full of placeholders. In this order:
 
 1. **Copy the app's project files to the network share first**, from a task in the user's
    desktop session: reading a cloud-only file there makes OneDrive download it. Also check
-   `Documents\<App> Projects`-style folders and Downloads; the app's config often records
+   `Documents\APP Projects`-style folders and Downloads; the app's config often records
    the last folder (`DefaultOpenSavePath`).
 2. **Copy, never move, the locally stored files** of the redirected folders to
    `%USERPROFILE%\Desktop|Documents|Pictures`. Skip placeholders: attributes `0x400000`
@@ -71,21 +71,21 @@ root full of placeholders. In this order:
    `%USERPROFILE%\…` as `REG_EXPAND_SZ`, then restart Explorer.
 4. Uninstall OneDrive for that user only (other accounts keep theirs).
 5. Delete the old `OneDrive` folder only after checking that OneDrive isn't running and no
-   `HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\SyncRootManager\OneDrive*<SID>*`
+   `HKLM:\SOFTWARE\Microsoft\Windows\CurrentVersion\Explorer\SyncRootManager\OneDrive*SID*`
    key remains. With no client, deleting placeholders cannot reach the cloud; 51,000 of them
    went in four seconds.
 
 ## Other people's accounts
 
-- **Measure, then look, then ask.** `robocopy C:\Users\<u> NUL /L /S /NFL /NDL /NJH /BYTES /XJ`
+- **Measure, then look, then ask.** `robocopy C:\Users\USER_NAME NUL /L /S /NFL /NDL /NJH /BYTES /XJ`
   is fast where `Get-ChildItem -Recurse` takes many minutes. List the newest items in
   Desktop, Documents, Downloads and OneDrive. OneDrive content is in the cloud; **Downloads
-  is local only**, and on a family laptop it held medical documents and school work.
+  is local only**, and on a family laptop it held personal documents that existed nowhere else.
   Report what you found and let the user check with the people concerned.
 - `LastLogon` is empty for Microsoft accounts and a profile's `LastUseTime` is bumped by
   Windows itself at boot; neither proves the account is unused.
-- Delete with `Get-CimInstance Win32_UserProfile | ? LocalPath -eq 'C:\Users\<u>' |
+- Delete with `Get-CimInstance Win32_UserProfile | ? LocalPath -eq 'C:\Users\USER_NAME' |
   Remove-CimInstance` (folder and registry entry; the profile must not be loaded), then
-  `Remove-LocalUser <u>`. About 26 GB took over ten minutes on an old laptop; run it in the
+  `Remove-LocalUser USER_NAME`. About 26 GB took over ten minutes on an old laptop; run it in the
   background.
 - Keep one local admin account as a fallback in case the Microsoft-account login breaks.

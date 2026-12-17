@@ -1,10 +1,13 @@
 ---
 name: windows-crash-dump
-description: 'Use this skill only when the user explicitly asks why Windows crashed, bluescreened, rebooted unexpectedly or "just died" — covers reading the bugcheck from the event log without admin, getting an admin-only crash dump out to a readable place, running !analyze -v with cdb from the WinDbg package, and telling a driver crash from a kernel bug, a hardware fault or a plain power loss.'
-version: 1.0.0
+description: 'Finds out why a Windows PC crashed: reads bugcheck, Kernel-Power 41, unexpected-shutdown and WHEA events without admin, copies the admin-only minidump out, runs !analyze -v with the cdb inside the WinDbg package, and reads the stack to tell a driver crash from a Windows bug, a hardware fault or a power loss. Use only when the user explicitly asks why Windows crashed, bluescreened (BSOD), rebooted unexpectedly or "just died", or asks to analyse a MEMORY.DMP or minidump. Not for a PC that is slow or freezes without rebooting (use windows-perf).'
+metadata:
+  version: "1.0.0"
 ---
 
 # Why did Windows crash?
+
+Paths under `scripts/` are relative to this skill's folder: run them by full path, or from that folder.
 
 **Start with the report.** Read-only, needs no admin:
 
@@ -34,12 +37,14 @@ Traps:
 
 ## Get the dump out — it is admin-only
 
-`C:\Windows\MEMORY.DMP` and `C:\Windows\Minidump\*.dmp` can be *listed* unelevated (`cmd /c dir`) but
-not opened. Copy the newest minidump somewhere readable with one UAC prompt. From an agent session,
-hand the user this — bash syntax, so it works as a `!` line:
+`C:\Windows\MEMORY.DMP` and `C:\Windows\Minidump\*.dmp` can be *listed* unelevated (`cmd /c dir`,
+`Get-ChildItem`) but not opened. Copy the newest minidump somewhere readable with one UAC prompt.
+From an agent session, hand the user this to run in their own PowerShell window, as one block
+(the second line uses `$dump` from the first):
 
-```bash
-powershell.exe -NoProfile -Command "Start-Process cmd -Verb RunAs -Wait -ArgumentList '/c copy C:\Windows\Minidump\<name>.dmp <writable-dir>\crash.dmp'"
+```powershell
+$dump = (Get-ChildItem C:\Windows\Minidump\*.dmp | Sort-Object LastWriteTime | Select-Object -Last 1).FullName
+Start-Process cmd -Verb RunAs -Wait -ArgumentList "/c copy `"$dump`" `"$env:TEMP\crash.dmp`""
 ```
 
 The copy inherits the target folder's ACL, so the unelevated session can read it. The minidump (a few
@@ -50,7 +55,7 @@ need, e.g. the user-mode command line of the crashing process.
 
 ```powershell
 winget install --id Microsoft.WinDbg -e     # once; no admin
-powershell -ExecutionPolicy Bypass -File scripts/Get-CrashReport.ps1 -DumpPath <writable-dir>\crash.dmp
+powershell -ExecutionPolicy Bypass -File scripts/Get-CrashReport.ps1 -DumpPath $env:TEMP\crash.dmp
 ```
 
 The WinDbg package ships **`cdb.exe` and `kd.exe`** in `amd64\` under
@@ -61,7 +66,7 @@ For anything deeper, run cdb yourself:
 
 ```powershell
 $cdb = Join-Path (Get-AppxPackage Microsoft.WinDbg).InstallLocation 'amd64\cdb.exe'
-& $cdb -z crash.dmp -y "srv*$env:LOCALAPPDATA\symbols*https://msdl.microsoft.com/download/symbols" -c "!analyze -v; lm t n; q"
+& $cdb -z $env:TEMP\crash.dmp -y "srv*$env:LOCALAPPDATA\symbols*https://msdl.microsoft.com/download/symbols" -c "!analyze -v; lm t n; q"
 ```
 
 ## Reading the stack — whose fault is it?
@@ -71,7 +76,7 @@ just the crash *machinery*. The frame below them is where it went wrong.
 
 | Stack shows | Verdict |
 |---|---|
-| A third-party `.sys` (anything not `nt`, `hal`, Microsoft-signed) | That driver. Update or roll it back; `lmvm <name>` gives version and vendor. |
+| A third-party `.sys` (anything not `nt`, `hal`, Microsoft-signed) | That driver. Update or roll it back; `lmvm MODULE` gives version and vendor. |
 | Only `nt!` / Microsoft modules, called from a user process via a syscall | A Windows bug. Check what update landed just before; report via Feedback Hub with the dump. |
 | Random, different modules on every crash, or `MEMORY_MANAGEMENT` / `0x1A` / `0x124` | Hardware: RAM, overclock/XMP, CPU. Not a driver hunt. |
 | `IMAGE_NAME` is a driver but the stack is generic memory-manager code | Blame-shifted: corrupted memory was found, not caused, there. Look for repeat patterns. |

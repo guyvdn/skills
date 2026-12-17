@@ -1,18 +1,23 @@
 ---
 name: windows-edge-profile-pins
-description: 'Use this skill only when the user explicitly asks about Microsoft Edge profile icons on the Windows taskbar: a pinned Edge icon for one profile that opens another profile (usually the last one used), wanting a separate taskbar icon per Edge profile, or a profile pin that lost its avatar badge.'
-version: 1.0.0
+description: 'Gives each Microsoft Edge profile its own taskbar pin that opens that profile with its avatar badge, by diagnosing what the existing pins point at and creating one --profile-directory shortcut per profile from Edge''s Local State. Use only when the user explicitly asks about Edge profile icons on the Windows taskbar: a pinned Edge icon that opens the wrong (last-used) profile, wanting a separate taskbar icon per profile, a pin that lost its avatar badge, or Edge offering no "Create desktop shortcut".'
+metadata:
+  version: "1.0.0"
 ---
 
 # Edge profile pins on the Windows taskbar
 
 One taskbar icon per Edge profile, each opening its own profile and showing its avatar badge.
 
+Paths under `scripts/` are relative to this skill's folder: run them by full path, or from that folder.
+The script needs PowerShell 7 (`pwsh`): it reads `Local State` with `ConvertFrom-Json -AsHashtable`,
+which Windows PowerShell 5.1 does not have.
+
 ```powershell
 # Show the profiles: folder (Default, Profile 1, ...), display name, icon present
 pwsh -File scripts/New-EdgeProfileShortcuts.ps1 -List
 
-# Write "Edge - <name>.lnk" to the desktop for every profile
+# Write "Edge - NAME.lnk" to the desktop for every profile
 pwsh -File scripts/New-EdgeProfileShortcuts.ps1
 
 # Only one profile (display name or folder, wildcards allowed), e.g. after adding it

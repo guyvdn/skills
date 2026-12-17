@@ -16,7 +16,7 @@
 
     Serves the deck itself unless -Url is given, and stops the server after.
 
-    Requires agent-browser:  npm i -g agent-browser && agent-browser install
+    Requires agent-browser:  npm i -g agent-browser@0.45.1 && agent-browser install
 
 .EXAMPLE
     Test-DeckLayout.ps1 -Path D:\talks\my-talk\deck
@@ -44,7 +44,7 @@ param(
 $ErrorActionPreference = 'Stop'
 
 if (-not (Get-Command agent-browser -ErrorAction SilentlyContinue)) {
-    Write-Error 'agent-browser is not on PATH. Install it with:  npm i -g agent-browser && agent-browser install'
+    Write-Error 'agent-browser is not on PATH. Install it with:  npm i -g agent-browser@0.45.1 && agent-browser install'
     exit 2
 }
 
@@ -123,7 +123,7 @@ try {
                 exit 2
             }
             $exe = $npx.Source
-            $serverArgs = @('http-server', '.', '-p', "$Port", '-c-1', '--silent')
+            $serverArgs = @('http-server@14.1.1', '.', '-p', "$Port", '-c-1', '--silent')
         }
 
         $server = Start-Process -FilePath $exe -ArgumentList $serverArgs `

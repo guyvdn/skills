@@ -1,7 +1,8 @@
 ---
 name: windows-perf
-description: 'Use this skill only when the user explicitly asks why a Windows PC is slow, to diagnose CPU spikes, fix Windows performance issues, disable telemetry services, clean up startup items, stop an app that keeps starting at boot after being disabled in Startup Apps (e.g. a VPN client that is only needed occasionally), or work out why a laptop fan never stops on Windows. Also use when everything feels slow but the network and CPU measure fine while Teams misses messages or an app in new Outlook (Org Explorer) hangs.'
-version: 1.6.0
+description: 'Diagnoses why a Windows PC is slow or its fan never stops: honest CPU sampling, kernel vs user vs driver time, the tab or command behind a busy browser, node or dotnet process, sustained turbo, an idle WSL/Kubernetes VM, telemetry services and startup items, and apps that keep starting at boot after being disabled (e.g. a VPN client). Use only when the user explicitly asks why the PC is slow, about CPU spikes, a fan that never stops, disabling telemetry or startup items, or an app that keeps auto-starting; also when Teams misses messages or a new-Outlook app (Org Explorer) hangs while network and CPU measure fine. Not for crashes (windows-crash-dump), a slow Everything search (windows-everything-search), Defender exclusions or Dev Drive (windows-defender-dev, windows-dev-drive), or setting up a dedicated single-app PC (windows-single-app-pc).'
+metadata:
+  version: "1.6.0"
 ---
 
 # Windows Performance Tuning
@@ -16,6 +17,8 @@ developer machine. Steps 1–4 below find the load; the reference files listed u
 > `sudo pwsh -NoProfile -Command "..."`, each call raising one UAC prompt. Don't elevate
 > the whole agent session: Chromium refuses to run elevated (breaking browser automation),
 > and `subst` drives created unelevated are invisible to an elevated token.
+
+Paths under `scripts/` are relative to this skill's folder: run them by full path, or from that folder.
 
 ## Step 1 — Get an honest total first
 
@@ -86,7 +89,7 @@ busy, roughly 6% of the box. Divide by the core count before reporting a percent
 Then get details:
 
 ```powershell
-Get-Process -Id <pid> | Select-Object Name, Id, Path, StartTime, CPU | Format-List
+Get-Process -Id 12345 | Select-Object Name, Id, Path, StartTime, CPU | Format-List
 ```
 
 If the top rows are a browser (`msedge`, `chrome`) or a runtime (`node`, `dotnet`), the row
@@ -120,4 +123,11 @@ A handful per 10s is normal. Dozens per second is the finding.
 | Work out why the fan never stops — background load vs turbo, idle WSL/Kubernetes VM, disabling turbo | [references/fan-and-thermals.md](references/fan-and-thermals.md) |
 | Explain Teams missing messages or a new-Outlook app (Org Explorer) hanging while CPU and network are fine — sign-in broker timeouts, stuck AppX layer | [references/m365-apps-hang.md](references/m365-apps-hang.md) |
 | Trust a counter, a thermal zone or a frequency reading | [references/gotchas.md](references/gotchas.md) |
+
+## Scripts
+
+| Script | Run it to… |
+|---|---|
+| [scripts/Disable-UnnecessaryServices.ps1](scripts/Disable-UnnecessaryServices.ps1) | Disable known CPU-hungry and telemetry services and remove unneeded startup items. Admin, idempotent; read [references/cleanup.md](references/cleanup.md) first. |
+| [scripts/CheckPointVpn.ps1](scripts/CheckPointVpn.ps1) | Start (or `-Stop`) Check Point VPN on demand once its services are set to Manual; see [references/on-demand-apps.md](references/on-demand-apps.md). |
 

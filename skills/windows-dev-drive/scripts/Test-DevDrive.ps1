@@ -116,7 +116,7 @@ foreach ($v in $volumes) {
 
 if (-not $devDrives) {
     Write-Result WARN 'No Dev Drive (ReFS volume) found on this machine.' `
-        'Create one: scripts/New-DevDriveVhdx.ps1 -VhdxPath C:\DevDrives\dev.vhdx -SizeGB 100 -DriveLetter E'
+        "Create one (elevated): scripts/New-DevDriveVhdx.ps1 -VhdxPath $env:USERPROFILE\DevDrives\dev.vhdx -SizeGB 150 -DriveLetter E"
 }
 $devLetters = @($devDrives | ForEach-Object { "$($_.DriveLetter):" })
 

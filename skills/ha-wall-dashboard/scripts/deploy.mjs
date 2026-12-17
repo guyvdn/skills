@@ -16,16 +16,18 @@
 import { cpSync, existsSync, readdirSync, readFileSync, writeFileSync, statSync } from 'node:fs';
 import { basename, dirname, join, resolve, relative, sep } from 'node:path';
 import { parseArgs } from 'node:util';
-import { readProject, normalizeShare, wsSession, fail } from './lib/ha.mjs';
+import { readProject, normalizeShare, wsSession, fail, printUsage } from './lib/ha.mjs';
 
 const { values: args } = parseArgs({
   options: {
+    help: { type: 'boolean', short: 'h', default: false },
     project: { type: 'string', default: '.' },
     to: { type: 'string' },
     'dry-run': { type: 'boolean', default: false },
     'allow-admin': { type: 'boolean', default: false },
   },
 });
+if (args.help) printUsage(import.meta.url);
 
 const src = join(resolve(args.project), 'www');
 const raw = normalizeShare(args.to ?? readProject(args.project).deployTo ?? '');
